@@ -18,6 +18,10 @@ export const settingsSchema = z.object({
   digestHour: z.coerce.number().int().min(0).max(23).catch(21),
   digestMinute: z.coerce.number().int().min(0).max(59).catch(0),
   silenceSeconds: z.coerce.number().min(1).max(30).catch(4),
+  /** paper (light, default), night (dark) or follow the phone */
+  appearance: z.enum(['paper', 'night', 'system']).catch('paper'),
+  /** set once the first-run setup guide is finished or skipped */
+  onboarded: z.boolean().catch(false),
 });
 
 export type Settings = z.infer<typeof settingsSchema>;

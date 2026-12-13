@@ -7,14 +7,13 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
-  withSpring,
+  withTiming,
 } from 'react-native-reanimated';
-import { FONTS, MOTION, usePalette } from '../../ui/theme';
+import { FONTS, usePalette } from '../../ui/theme';
 
 const TAB_ICONS: Record<string, { active: keyof typeof Ionicons.glyphMap; idle: keyof typeof Ionicons.glyphMap; label: string }> = {
   index: { active: 'radio-button-on', idle: 'radio-button-off', label: 'Capture' },
   items: { active: 'list', idle: 'list-outline', label: 'Items' },
-  graph: { active: 'git-network', idle: 'git-network-outline', label: 'Graph' },
   settings: { active: 'settings', idle: 'settings-outline', label: 'Settings' },
 };
 
@@ -32,7 +31,7 @@ function SignalTabBar({ state, descriptors, emitter, navigateToTab, insets }: Bo
     if (reducedMotion) {
       indicatorX.value = target;
     } else {
-      indicatorX.value = withSpring(target, MOTION.spring);
+      indicatorX.value = withTiming(target, { duration: 180 });
     }
   }, [indicatorX, reducedMotion, state.index, tabWidth]);
 
@@ -99,7 +98,7 @@ function SignalTabBar({ state, descriptors, emitter, navigateToTab, insets }: Bo
             accessibilityLabel={meta.label}
             style={styles.tabBtn}
           >
-            <Ionicons name={focused ? meta.active : meta.idle} size={20} color={route.name === 'index' && focused ? p.tally : tint} />
+            <Ionicons name={focused ? meta.active : meta.idle} size={20} color={tint} />
             <Text style={[styles.tabLabel, { color: tint }]} numberOfLines={1}>
               {meta.label}
             </Text>
@@ -122,7 +121,6 @@ export default function TabLayout() {
     >
       <Tabs.Screen name="index" options={{ title: 'Capture' }} />
       <Tabs.Screen name="items" options={{ title: 'Items' }} />
-      <Tabs.Screen name="graph" options={{ title: 'Graph' }} />
       <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
     </Tabs>
   );
@@ -144,7 +142,7 @@ const styles = StyleSheet.create({
   spectrumBar: {
     flexDirection: 'row',
     height: 2,
-    borderRadius: 1,
+    borderRadius: 0,
     overflow: 'hidden',
   },
   tabBtn: {

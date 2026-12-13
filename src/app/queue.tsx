@@ -1,6 +1,7 @@
 import { FlashList, type ListRenderItemInfo } from '@shopify/flash-list';
 import React, { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn, FadeOut, LinearTransition, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatDateTime, formatTime } from '../core/dates';
 import type { Capture } from '../core/types';
@@ -8,7 +9,7 @@ import * as repo from '../db/repo';
 import { retryAll, retryOne } from '../services/pipeline';
 import { Button, Empty } from '../ui/components';
 import { useQuery } from '../ui/hooks';
-import { FONTS, SPACE, usePalette } from '../ui/theme';
+import { FONTS, RADIUS, SPACE, usePalette } from '../ui/theme';
 
 const STATUS_LABEL: Record<Capture['status'], string> = {
   recording: 'Recording',
@@ -20,11 +21,17 @@ const STATUS_LABEL: Record<Capture['status'], string> = {
 
 const QueueRow = React.memo(function QueueRow({ capture: c }: { capture: Capture }) {
   const p = usePalette();
+  const reducedMotion = useReducedMotion();
   const stripe = c.status === 'failed' ? p.danger : c.status === 'processed' ? p.ok : p.warn;
   const canRetry = c.status === 'failed' || c.status === 'recorded' || c.status === 'transcribed';
 
   return (
-    <View style={[styles.row, { borderBottomColor: p.line }]}>
+    <Animated.View
+      entering={reducedMotion ? undefined : FadeIn.duration(180)}
+      exiting={reducedMotion ? undefined : FadeOut.duration(140)}
+      layout={reducedMotion ? undefined : LinearTransition.duration(200)}
+      style={[styles.row, { borderBottomColor: p.line }]}
+    >
       <View style={[styles.stripe, { backgroundColor: stripe }]} />
       <View style={styles.rowContent}>
         <View style={styles.rowTop}>
@@ -61,7 +68,7 @@ const QueueRow = React.memo(function QueueRow({ capture: c }: { capture: Capture
           </View>
         ) : null}
       </View>
-    </View>
+    </Animated.View>
   );
 });
 
@@ -109,6 +116,8 @@ export default function QueueScreen() {
         data={caps}
         keyExtractor={keyExtractor}
         renderItem={renderItem}
+        showsVerticalScrollIndicator={false}
+        decelerationRate="normal"
         contentContainerStyle={{ paddingBottom: insets.bottom + SPACE[6] }}
         ListEmptyComponent={<Empty text="Nothing waiting. Every recording has been processed." />}
       />
@@ -136,9 +145,9 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   stripe: {
-    width: 3,
+    width: 2,
     alignSelf: 'stretch',
-    borderRadius: 2,
+    borderRadius: RADIUS.xs,
   },
   rowContent: {
     flex: 1,
@@ -162,9 +171,9 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   transcript: {
-    fontFamily: FONTS.regular,
-    fontSize: 14,
-    lineHeight: 20,
+    fontFamily: FONTS.serif,
+    fontSize: 15,
+    lineHeight: 22,
     marginTop: 6,
   },
   error: {

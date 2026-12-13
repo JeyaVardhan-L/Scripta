@@ -5,19 +5,18 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
-  FadeInUp,
+  FadeIn,
   FadeOut,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { startOfLocalDay } from '../../core/dates';
 import type { Item } from '../../core/types';
 import * as repo from '../../db/repo';
-import { getApiKey, useSettings } from '../../services/settingsService';
+import { getApiKey, getSettings, updateSettings, useSettings } from '../../services/settingsService';
 import { useSyncStatus } from '../../services/syncService';
 import { useCapture } from '../../services/useCapture';
 import { isModelDownloaded } from '../../services/whisper';
@@ -31,7 +30,7 @@ import {
 import { useQuery } from '../../ui/hooks';
 import { LevelMeter } from '../../ui/LevelMeter';
 import { Logo } from '../../ui/Logo';
-import { FONTS, MOTION, RADIUS, SPACE, usePalette } from '../../ui/theme';
+import { FONTS, RADIUS, SPACE, usePalette } from '../../ui/theme';
 
 const WEEKDAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
@@ -85,6 +84,22 @@ export default function CaptureScreen() {
   }, [params.autostart, start]);
 
   useEffect(() => {
+    if (params.autostart) return;
+    let alive = true;
+    Promise.all([getSettings(), getApiKey()]).then(([s, key]) => {
+      if (!alive || s.onboarded) return;
+      if (key) {
+        void updateSettings({ onboarded: true });
+      } else {
+        router.push('/welcome');
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, [params.autostart]);
+
+  useEffect(() => {
     let alive = true;
     getApiKey().then((k) => alive && setSetup({ model: isModelDownloaded(settings.whisperModel), key: !!k }));
     return () => {
@@ -135,7 +150,7 @@ export default function CaptureScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: p.bg, paddingTop: insets.top + SPACE[2] }]}>
-      <View style={styles.mastheadBlock}>
+      <View style={[styles.mastheadBlock, { borderBottomColor: p.line }]}>
         <View style={styles.mastheadRow}>
           <Logo size={30} />
           <Text style={[styles.masthead, { color: p.ink }]} numberOfLines={1} adjustsFontSizeToFit>
@@ -204,7 +219,7 @@ export default function CaptureScreen() {
         </Text>
       ) : null}
 
-      <View style={styles.deck}>
+      <View style={[styles.deck, { borderBottomColor: p.line }]}>
         <LevelMeter level={state.level} active={recording} />
 
         <Pressable
@@ -214,17 +229,20 @@ export default function CaptureScreen() {
           accessibilityLabel={recording ? 'Stop recording' : 'Record a thought'}
           testID="record-button"
           onPressIn={() => {
-            if (!reducedMotion && !busy) pressScale.value = withSpring(0.97, MOTION.springSnappy);
+            if (!reducedMotion && !busy) pressScale.value = withTiming(0.98, { duration: 90 });
           }}
           onPressOut={() => {
-            if (!reducedMotion) pressScale.value = withSpring(1, MOTION.springSnappy);
+            if (!reducedMotion) pressScale.value = withTiming(1, { duration: 130 });
           }}
           style={styles.recordPress}
         >
           <Animated.View
             style={[
-              styles.recordKey,
-              { backgroundColor: p.tally, opacity: busy ? 0.55 : 1 },
+              styles.recordDot,
+              {
+                backgroundColor: recording ? p.tally : p.ink,
+                opacity: busy ? 0.55 : 1,
+              },
               recordBtnAnimStyle,
             ]}
           >
@@ -232,33 +250,34 @@ export default function CaptureScreen() {
               pointerEvents="none"
               style={[styles.recordPulseOverlay, { backgroundColor: p.onTally }, pulseOverlayStyle]}
             />
-            <Text style={[styles.recordLabel, { color: p.onTally }]}>
-              {recording ? (
-                <>
-                  Stop <Text style={styles.recordElapsed}>{fmtElapsed(state.elapsedMs)}</Text>
-                </>
-              ) : state.phase === 'starting' ? (
-                'Starting…'
-              ) : state.phase === 'saving' ? (
-                'Saving…'
-              ) : (
-                'Record'
-              )}
-            </Text>
+            {recording ? (
+              <View style={styles.recordStopContent}>
+                <Text style={[styles.recordLabel, { color: p.onTally }]}>Stop</Text>
+                <Text style={[styles.recordElapsed, { color: p.onTally }]}>{fmtElapsed(state.elapsedMs)}</Text>
+              </View>
+            ) : (
+              <Text style={[styles.recordLabel, { color: p.bg }]}>
+                {state.phase === 'starting'
+                  ? 'Starting'
+                  : state.phase === 'saving'
+                    ? 'Saving'
+                    : 'Record'}
+              </Text>
+            )}
           </Animated.View>
         </Pressable>
 
         <View style={styles.statusSlot}>
           {showSaved ? (
             <Animated.Text
-              entering={reducedMotion ? undefined : FadeInUp.springify()}
-              exiting={reducedMotion ? undefined : FadeOut.duration(220)}
+              entering={reducedMotion ? undefined : FadeIn.duration(180)}
+              exiting={reducedMotion ? undefined : FadeOut.duration(140)}
               style={[styles.savedLabel, { color: p.ok }]}
             >
               Saved
             </Animated.Text>
           ) : (
-            <Text style={[styles.hintText, { color: recording ? p.tally : p.faint }]}>
+            <Text style={[styles.hintText, { color: recording ? p.ink : p.faint }]}>
               {recording
                 ? 'Listening, stops after silence'
                 : 'Tap to record, stops after a pause'}
@@ -275,6 +294,8 @@ export default function CaptureScreen() {
           data={today}
           keyExtractor={keyExtractor}
           renderItem={renderTodayItem}
+          showsVerticalScrollIndicator={false}
+          decelerationRate="normal"
           ListEmptyComponent={
             <Empty text="Nothing captured today yet." sub="Tap Record and speak." />
           }
@@ -292,6 +313,7 @@ const styles = StyleSheet.create({
   mastheadBlock: {
     paddingHorizontal: SPACE[4],
     paddingBottom: SPACE[3],
+    borderBottomWidth: StyleSheet.hairlineWidth,
     gap: 6,
   },
   mastheadRow: {
@@ -300,9 +322,9 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   masthead: {
-    fontFamily: FONTS.display,
-    fontSize: 36,
-    lineHeight: 40,
+    fontFamily: FONTS.serif,
+    fontSize: 32,
+    lineHeight: 36,
     letterSpacing: -0.5,
     flexShrink: 1,
   },
@@ -321,7 +343,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   strapCount: {
-    fontFamily: FONTS.monoBold,
+    fontFamily: FONTS.mono,
   },
   warningRow: {
     flexDirection: 'row',
@@ -334,7 +356,7 @@ const styles = StyleSheet.create({
   warnDot: {
     width: 6,
     height: 6,
-    borderRadius: RADIUS.xs,
+    borderRadius: RADIUS.pill,
   },
   warningText: {
     flex: 1,
@@ -351,29 +373,36 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACE[4],
     paddingTop: SPACE[4],
     paddingBottom: SPACE[4],
+    borderBottomWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     gap: SPACE[4],
   },
   recordPress: {
-    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  recordKey: {
-    width: '100%',
-    height: 72,
+  recordDot: {
+    width: 96,
+    height: 96,
     borderRadius: RADIUS.pill,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+  },
+  recordStopContent: {
+    alignItems: 'center',
+    gap: 2,
   },
   recordPulseOverlay: {
     ...StyleSheet.absoluteFill,
   },
   recordLabel: {
     fontFamily: FONTS.semibold,
-    fontSize: 16,
+    fontSize: 15,
   },
   recordElapsed: {
-    fontFamily: FONTS.monoBold,
+    fontFamily: FONTS.mono,
+    fontSize: 13,
   },
   statusSlot: {
     height: 20,

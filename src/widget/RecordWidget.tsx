@@ -10,8 +10,10 @@ export function RecordWidget() {
       style={{
         height: 'match_parent',
         width: 'match_parent',
-        backgroundColor: TOKENS.dark.bg,
-        borderRadius: 24,
+        backgroundColor: TOKENS.light.bg,
+        borderColor: TOKENS.light.lineStrong,
+        borderWidth: 1,
+        borderRadius: 8,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
@@ -20,18 +22,16 @@ export function RecordWidget() {
     >
       <FlexWidget
         style={{
-          width: 44,
-          height: 44,
-          borderRadius: 22,
-          backgroundColor: TOKENS.dark.tally,
+          width: 40,
+          height: 40,
+          borderRadius: 20,
+          backgroundColor: TOKENS.light.ink,
           alignItems: 'center',
           justifyContent: 'center',
           marginRight: 12,
         }}
-      >
-        <TextWidget text="●" style={{ fontSize: 20, color: TOKENS.dark.onTally }} />
-      </FlexWidget>
-      <TextWidget text="Record thought" style={{ fontSize: 16, color: TOKENS.dark.ink, fontWeight: '600' }} />
+      />
+      <TextWidget text="Record thought" style={{ fontSize: 16, color: TOKENS.light.ink, fontWeight: '500' }} />
     </FlexWidget>
   );
 }

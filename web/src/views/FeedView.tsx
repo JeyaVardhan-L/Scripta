@@ -374,7 +374,6 @@ export function FeedView({
                     style={{ '--chip-color': `var(${meta.cssVar})` } as React.CSSProperties}
                     onClick={() => toggleTypeChip(t)}
                   >
-                    <span className="ib-chip-dot" aria-hidden="true" />
                     <span>{meta.label}</span>
                   </button>
                 );
@@ -420,10 +419,7 @@ export function FeedView({
                 <section key={sec.key} className="ib-section-group" aria-label={sec.title}>
                   <header className="ib-section-header">
                     <div className="ib-section-title-wrap">
-                      <h2
-                        className="ib-section-title"
-                        style={sec.accentColor ? { color: sec.accentColor } : undefined}
-                      >
+                      <h2 className="ib-section-title">
                         {sec.title}
                       </h2>
                       <span className="ib-section-count mono">{sec.items.length}</span>

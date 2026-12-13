@@ -79,7 +79,10 @@ export default function SyncScreen() {
     );
   };
 
-  const inputStyle = [styles.input, { color: p.ink, borderBottomColor: p.lineStrong }];
+  const inputStyle = [
+    styles.input,
+    { color: p.ink, backgroundColor: p.panel, borderColor: p.lineStrong },
+  ];
 
   return (
     <ScrollView
@@ -89,6 +92,8 @@ export default function SyncScreen() {
         paddingBottom: insets.bottom + SPACE[10],
         gap: SPACE[4],
       }}
+      showsVerticalScrollIndicator={false}
+      decelerationRate="normal"
       keyboardShouldPersistTaps="handled"
     >
       {sync.configured ? (
@@ -124,8 +129,8 @@ export default function SyncScreen() {
             ) : null}
             <View style={styles.btnRow}>
               <Button
-                label={sync.phase === 'syncing' ? 'Syncing…' : 'Sync now'}
-                variant="solid"
+                label={sync.phase === 'syncing' ? 'Syncing' : 'Sync now'}
+                variant="tally"
                 size="sm"
                 icon="sync"
                 loading={sync.phase === 'syncing'}
@@ -266,7 +271,7 @@ const styles = StyleSheet.create({
   dot: {
     width: 8,
     height: 8,
-    borderRadius: RADIUS.xs,
+    borderRadius: RADIUS.pill,
   },
   statusTitle: {
     fontFamily: FONTS.semibold,
@@ -299,7 +304,7 @@ const styles = StyleSheet.create({
   },
   qrBox: {
     marginTop: SPACE[3],
-    borderRadius: RADIUS.md,
+    borderRadius: RADIUS.lg,
     overflow: 'hidden',
   },
   qrCaption: {
@@ -327,8 +332,10 @@ const styles = StyleSheet.create({
     marginBottom: SPACE[1],
   },
   input: {
-    borderBottomWidth: 1,
-    paddingVertical: 8,
+    borderWidth: 1,
+    borderRadius: RADIUS.sm,
+    paddingHorizontal: SPACE[3],
+    paddingVertical: 9,
     fontFamily: FONTS.mono,
     fontSize: 14,
   },

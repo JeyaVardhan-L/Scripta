@@ -1,54 +1,41 @@
 /**
- * The app mark: an owl's face built from circles and two smooth curves. One solid shape with
- * the eyes and beak cut out (even-odd fill), solid pupils inside the eyes, and the beak filled
- * with the red accent. It does not depend on the app's name. Geometry is defined once here
- * (viewBox 0 0 1024 1024) and rendered by the app (react-native-svg), the website and the icon
- * generator (scripts/make-icons.ts).
+ * The app mark: a record dot with its top-right edge peeling back like paper. The spoken
+ * moment (the dot) turning into a note (the page underneath). It does not depend on the app's
+ * name. Geometry is defined once here (viewBox 0 0 1024 1024) and rendered by the app
+ * (react-native-svg), the website and the icon generator (scripts/make-icons.ts).
  */
 export type LogoShape = { kind: 'path'; d: string; fill: string };
 
 export interface LogoOptions {
-  /** one colour for everything (Android monochrome icon); the beak stays a cut-out */
+  /** one colour for everything (Android monochrome icon): the peel becomes a cut-out */
   mono?: string;
-  /** colour of the owl, default chalk */
+  /** colour of the dot, default ink */
   ink?: string;
-  /** colour of the beak, default the red tally */
+  /** colour of the peel's underside, default the signal yellow */
   accent?: string;
 }
 
-const circle = (cx: number, cy: number, r: number) =>
-  `M ${cx - r} ${cy} A ${r} ${r} 0 1 0 ${cx + r} ${cy} A ${r} ${r} 0 1 0 ${cx - r} ${cy} Z`;
-
-/** Tunable geometry, kept in one place. */
-export const OWL = {
-  eyeX: 150, // eye centre distance from the middle
-  eyeY: 532,
-  eyeR: 122,
-  pupilR: 74,
-  pupilIn: 0,
-  beakTop: 594,
-  beakBottom: 724,
-  beakW: 30,
+const R = 320;
+const C = 512;
+const at = (deg: number) => {
+  const a = (deg * Math.PI) / 180;
+  return [+(C + R * Math.cos(a)).toFixed(1), +(C + R * Math.sin(a)).toFixed(1)] as const;
 };
 
 export function logoShapes(o: LogoOptions = {}): LogoShape[] {
-  const ink = o.mono ?? o.ink ?? '#f6f4f2';
-  const accent = o.accent ?? '#ff4b4b';
-  const { eyeX, eyeY, eyeR, pupilR, pupilIn, beakTop, beakBottom, beakW } = OWL;
-  // ear tufts, a V brow between them (a focused, serious face), full cheeks and a pointed chin
-  const head =
-    'M 214 176 C 300 250 410 322 512 388 C 614 322 724 250 810 176 ' +
-    'C 852 274 868 380 868 488 C 868 690 726 846 512 900 C 298 846 156 690 156 488 ' +
-    'C 156 380 172 274 214 176 Z';
-  const beak =
-    `M 512 ${beakTop} C ${512 + beakW} ${beakTop + 30} ${512 + beakW * 0.8} ${beakTop + 70} 512 ${beakBottom} ` +
-    `C ${512 - beakW * 0.8} ${beakTop + 70} ${512 - beakW} ${beakTop + 30} 512 ${beakTop} Z`;
-  const shapes: LogoShape[] = [
-    { kind: 'path', d: [head, circle(512 - eyeX, eyeY, eyeR), circle(512 + eyeX, eyeY, eyeR), beak].join(' '), fill: ink },
-    { kind: 'path', d: circle(512 - eyeX + pupilIn, eyeY, pupilR) + ' ' + circle(512 + eyeX - pupilIn, eyeY, pupilR), fill: ink },
+  const ink = o.mono ?? o.ink ?? '#141413';
+  const accent = o.accent ?? '#ffc500';
+  const [x1, y1] = at(-90); // top
+  const [x2, y2] = at(0); // right
+  // the dot with its top-right cap lifted off, closed along the fold line
+  const body = `M ${x2} ${y2} A ${R} ${R} 0 1 1 ${x1} ${y1} Z`;
+  // the lifted cap, folded over the line: the same arc, bowing inward
+  const peel = `M ${x1} ${y1} A ${R} ${R} 0 0 0 ${x2} ${y2} Z`;
+  if (o.mono) return [{ kind: 'path', d: `${body} ${peel}`, fill: o.mono }];
+  return [
+    { kind: 'path', d: body, fill: ink },
+    { kind: 'path', d: peel, fill: accent },
   ];
-  if (!o.mono) shapes.push({ kind: 'path', d: beak, fill: accent });
-  return shapes;
 }
 
 export function logoSvg(o: LogoOptions & { background?: string; size?: number; scale?: number } = {}): string {

@@ -5,7 +5,7 @@ import ForceGraph2D, {
   type LinkObject,
   type NodeObject,
 } from 'react-force-graph-2d';
-import type { EdgeKind, GraphEdge, GraphNode } from '@core/graph';
+import type { GraphEdge, GraphNode } from '@core/graph';
 import { ITEM_TYPES, type ItemType } from '@core/types';
 import type { VaultState } from '@core/vault';
 import { graphOf } from '../data/store';
@@ -15,6 +15,7 @@ import type { ThemeMode } from '../lib/theme';
 interface GraphViewProps {
   state: VaultState;
   theme: ThemeMode;
+  selectedItemId?: string | null;
   onSelectItem: (id: string) => void;
 }
 
@@ -26,6 +27,8 @@ interface ResolvedPalette {
   ink: string;
   muted: string;
   faint: string;
+  lineStrong: string;
+  tally: string;
   panel: string;
   types: Record<ItemType, string>;
 }
@@ -34,18 +37,20 @@ function readPalette(): ResolvedPalette {
   const cs = getComputedStyle(document.documentElement);
   const g = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback;
   return {
-    bg: g('--bg', '#121211'),
-    ink: g('--ink', '#f6f4f2'),
-    muted: g('--muted', '#a5a39e'),
-    faint: g('--faint', '#70757c'),
-    panel: g('--panel', '#1b1a19'),
+    bg: g('--bg', '#fdfcf3'),
+    ink: g('--ink', '#141413'),
+    muted: g('--muted', '#5f5e58'),
+    faint: g('--faint', '#86847c'),
+    lineStrong: g('--line-strong', '#c9c7bb'),
+    tally: g('--tally', '#ffc500'),
+    panel: g('--panel', '#ffffff'),
     types: {
-      task: g('--t-task', '#c9c6c0'),
-      call: g('--t-call', '#c9c6c0'),
-      delegate: g('--t-delegate', '#c9c6c0'),
-      idea: g('--t-idea', '#c9c6c0'),
-      learn: g('--t-learn', '#c9c6c0'),
-      remember: g('--t-remember', '#c9c6c0'),
+      task: g('--t-task', '#3d3c37'),
+      call: g('--t-call', '#3d3c37'),
+      delegate: g('--t-delegate', '#3d3c37'),
+      idea: g('--t-idea', '#3d3c37'),
+      learn: g('--t-learn', '#3d3c37'),
+      remember: g('--t-remember', '#3d3c37'),
     },
   };
 }
@@ -87,7 +92,7 @@ function truncateLabel(text: string, max = 38): string {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
-export function GraphView({ state, theme, onSelectItem }: GraphViewProps) {
+export function GraphView({ state, theme, selectedItemId = null, onSelectItem }: GraphViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const fgRef = useRef<ForceGraphMethods<FgNode, FgLink> | undefined>(undefined);
   const didInitialFitRef = useRef(false);
@@ -251,11 +256,12 @@ export function GraphView({ state, theme, onSelectItem }: GraphViewProps) {
       const r = node.kind === 'capture' ? 2.5 : nodeRadius(node.weight);
       const highlighted = isNodeHighlighted(id);
       const isHovered = hoveredNodeId === id;
+      const isSelected = selectedItemId === id;
 
       ctx.save();
       if (!highlighted) {
         ctx.globalAlpha = 0.14;
-      } else if (node.done && !isHovered) {
+      } else if (node.done && !isHovered && !isSelected) {
         ctx.globalAlpha = 0.52;
       }
 
@@ -273,26 +279,25 @@ export function GraphView({ state, theme, onSelectItem }: GraphViewProps) {
         ctx.strokeStyle = palette.ink;
         ctx.stroke();
       } else {
-        const color = node.type ? palette.types[node.type] : palette.ink;
         ctx.beginPath();
         ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.fillStyle = color;
+        ctx.fillStyle = isSelected ? palette.tally : palette.ink;
         ctx.fill();
-        if (isHovered) {
+        if (isSelected || isHovered) {
           ctx.lineWidth = 2 / Math.max(globalScale, 0.8);
           ctx.strokeStyle = palette.ink;
           ctx.stroke();
         }
       }
 
-      if (isHovered || (globalScale > 1.6 && node.kind !== 'capture')) {
+      if (isHovered || isSelected || (globalScale > 1.6 && node.kind !== 'capture')) {
         const fontSize = 12 / globalScale;
-        ctx.font = `500 ${fontSize}px "Hanken Grotesk", system-ui, sans-serif`;
+        ctx.font = `400 ${fontSize}px "Source Serif 4", Georgia, serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
         const label = truncateLabel(node.label);
         const labelY = y + r + 3 / globalScale;
-        ctx.fillStyle = withAlpha(palette.bg, 0.82);
+        ctx.fillStyle = withAlpha(palette.bg, 0.86);
         const metrics = ctx.measureText(label);
         const padX = 3 / globalScale;
         const padY = 1.5 / globalScale;
@@ -308,7 +313,7 @@ export function GraphView({ state, theme, onSelectItem }: GraphViewProps) {
 
       ctx.restore();
     },
-    [hoveredNodeId, isNodeHighlighted, palette],
+    [hoveredNodeId, isNodeHighlighted, palette, selectedItemId],
   );
 
   const nodePointerAreaPaint = useCallback(
@@ -326,27 +331,12 @@ export function GraphView({ state, theme, onSelectItem }: GraphViewProps) {
 
   const linkColor = useCallback(
     (link: FgLink) => {
-      const kind: EdgeKind = link.kind;
       const active = isLinkHighlighted(link);
       const dimmed = hoveredNodeId !== null && !active;
 
-      if (dimmed) return withAlpha(palette.faint, 0.08);
-      if (active) {
-        if (kind === 'related') return withAlpha(palette.ink, 0.85);
-        if (kind === 'person') return withAlpha(palette.muted, 0.85);
-        return withAlpha(palette.ink, 0.55);
-      }
-
-      switch (kind) {
-        case 'related':
-          return withAlpha(palette.ink, 0.5);
-        case 'together':
-          return palette.faint;
-        case 'person':
-          return palette.muted;
-        case 'similar':
-          return withAlpha(palette.faint, 0.35);
-      }
+      if (dimmed) return withAlpha(palette.faint, 0.12);
+      if (active) return palette.ink;
+      return palette.lineStrong;
     },
     [hoveredNodeId, isLinkHighlighted, palette],
   );

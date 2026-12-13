@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
+import { Settle } from '@lucasmarkes/hairline/react';
 import { motion, useReducedMotion } from 'motion/react';
 import { pair } from '../data/store';
 import type { ThemeMode } from '../lib/theme';
@@ -89,58 +90,75 @@ export function UnpairedView({ storeError, theme, onToggleTheme }: UnpairedViewP
       </header>
 
       <main className="ib-unpaired-main">
-        <motion.section
-          className="ib-hero"
-          initial={reduced ? false : { opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <div className="ib-hero-mark">
-            <Logo size={72} />
-          </div>
-
-          <h1 className="ib-masthead-giant">Idea Bucket</h1>
-
-          <p className="ib-hero-lead">
-            Your voice notes from the phone, sorted, searchable and connected. End-to-end encrypted.
-          </p>
-
-          <form className="ib-pair-box" onSubmit={handleSubmit} noValidate>
-            <label htmlFor="ib-pair-input" className="label ib-pair-label">
-              Pair this browser
-            </label>
-            <div className="ib-pair-row">
-              <textarea
-                id="ib-pair-input"
-                rows={2}
-                value={input}
-                onChange={(e) => {
-                  setInput(e.target.value);
-                  if (localError) setLocalError(null);
-                }}
-                onKeyDown={handleKeyDown}
-                placeholder="Paste the pairing link from the app (Settings, Sync, Copy link)"
-                className="ib-pair-input mono"
-                spellCheck={false}
-                autoComplete="off"
-                aria-invalid={displayedError ? 'true' : undefined}
-                aria-describedby={displayedError ? 'ib-pair-error' : 'ib-pair-note'}
-              />
-              <button type="submit" className="ib-btn ib-btn-tally ib-pair-submit">
-                Pair
-              </button>
+        <div className="ib-unpaired-hero-grid">
+          <motion.section
+            className="ib-hero"
+            initial={reduced ? false : { opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <div className="ib-hero-mark">
+              <Logo size={72} />
             </div>
-            {displayedError && (
-              <div id="ib-pair-error" role="alert" className="ib-pair-error">
-                <span className="ib-tally-dot" aria-hidden="true" />
-                <span>{displayedError}</span>
-              </div>
-            )}
-            <p id="ib-pair-note" className="ib-pair-security">
-              The encryption key is in the part of the link after <code>#</code>, which browsers never send to a server.
+
+            <h1 className="ib-masthead-giant">Idea Bucket</h1>
+
+            <p className="ib-hero-lead">
+              Your voice notes from the phone, sorted, searchable and connected. End-to-end encrypted.
             </p>
-          </form>
-        </motion.section>
+
+            <form className="ib-pair-box" onSubmit={handleSubmit} noValidate>
+              <label htmlFor="ib-pair-input" className="label ib-pair-label">
+                Pair this browser
+              </label>
+              <div className="ib-pair-row">
+                <textarea
+                  id="ib-pair-input"
+                  rows={2}
+                  value={input}
+                  onChange={(e) => {
+                    setInput(e.target.value);
+                    if (localError) setLocalError(null);
+                  }}
+                  onKeyDown={handleKeyDown}
+                  placeholder="Paste the pairing link from the app (Settings, Sync, Copy link)"
+                  className="ib-pair-input mono"
+                  spellCheck={false}
+                  autoComplete="off"
+                  aria-invalid={displayedError ? 'true' : undefined}
+                  aria-describedby={displayedError ? 'ib-pair-error' : 'ib-pair-note'}
+                />
+                <button type="submit" className="ib-btn ib-btn-tally ib-pair-submit">
+                  Pair
+                </button>
+              </div>
+              {displayedError && (
+                <div id="ib-pair-error" role="alert" className="ib-pair-error">
+                  <span className="ib-tally-dot" aria-hidden="true" />
+                  <span>{displayedError}</span>
+                </div>
+              )}
+              <p id="ib-pair-note" className="ib-pair-security">
+                The encryption key is in the part of the link after <code>#</code>, which browsers never send to a server.
+              </p>
+            </form>
+          </motion.section>
+
+          <div
+            className="ib-hairline-figure ib-unpaired-figure"
+            style={
+              {
+                '--hairline-plate': 'var(--bg)',
+                '--hairline-hi': 'var(--ink)',
+                '--hairline-edge': 'var(--muted)',
+                '--hairline-mid': 'var(--faint)',
+                '--hairline-lo': 'var(--line)',
+              } as React.CSSProperties
+            }
+          >
+            <Settle play intensity={0.6} theme={theme} aria-label="Loose notes settling into order" />
+          </div>
+        </div>
 
         <section className="ib-steps" aria-label="How pairing works">
           {STEPS.map((step, i) => (

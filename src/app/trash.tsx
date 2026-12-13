@@ -2,17 +2,19 @@ import { FlashList, type ListRenderItemInfo } from '@shopify/flash-list';
 import * as Haptics from 'expo-haptics';
 import React, { useCallback } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn, FadeOut, LinearTransition, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatDateTime } from '../core/dates';
 import type { Item } from '../core/types';
 import * as repo from '../db/repo';
 import { Button, Empty, TypeIcon } from '../ui/components';
 import { useQuery } from '../ui/hooks';
-import { FONTS, SPACE, usePalette, useTypeColor } from '../ui/theme';
+import { FONTS, RADIUS, SPACE, usePalette, useTypeColor } from '../ui/theme';
 
 const TrashRow = React.memo(function TrashRow({ item }: { item: Item }) {
   const p = usePalette();
   const typeColor = useTypeColor();
+  const reducedMotion = useReducedMotion();
   const stripe = typeColor(item.type);
 
   const handleRestore = () => {
@@ -21,7 +23,12 @@ const TrashRow = React.memo(function TrashRow({ item }: { item: Item }) {
   };
 
   return (
-    <View style={[styles.row, { borderBottomColor: p.line }]}>
+    <Animated.View
+      entering={reducedMotion ? undefined : FadeIn.duration(180)}
+      exiting={reducedMotion ? undefined : FadeOut.duration(140)}
+      layout={reducedMotion ? undefined : LinearTransition.duration(200)}
+      style={[styles.row, { borderBottomColor: p.line }]}
+    >
       <View style={[styles.stripe, { backgroundColor: stripe }]} />
       <View style={styles.iconWrap}>
         <TypeIcon type={item.type} size={17} />
@@ -35,7 +42,7 @@ const TrashRow = React.memo(function TrashRow({ item }: { item: Item }) {
         </Text>
       </View>
       <Button label="Restore" variant="line" size="sm" onPress={handleRestore} />
-    </View>
+    </Animated.View>
   );
 });
 
@@ -87,6 +94,8 @@ export default function TrashScreen() {
         data={items}
         keyExtractor={keyExtractor}
         renderItem={renderItem}
+        showsVerticalScrollIndicator={false}
+        decelerationRate="normal"
         contentContainerStyle={{ paddingBottom: insets.bottom + SPACE[6] }}
         ListEmptyComponent={
           <Empty text="Trash is empty." sub="Swiped-away items stay here until you empty the trash." />
@@ -113,7 +122,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   countNum: {
-    fontFamily: FONTS.monoBold,
+    fontFamily: FONTS.mono,
   },
   row: {
     flexDirection: 'row',
@@ -125,9 +134,9 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   stripe: {
-    width: 3,
+    width: 2,
     alignSelf: 'stretch',
-    borderRadius: 2,
+    borderRadius: RADIUS.xs,
   },
   iconWrap: {
     paddingVertical: 2,
@@ -137,9 +146,9 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   text: {
-    fontFamily: FONTS.regular,
-    fontSize: 15,
-    lineHeight: 20,
+    fontFamily: FONTS.serif,
+    fontSize: 16,
+    lineHeight: 23,
   },
   metaLabel: {
     fontFamily: FONTS.regular,
