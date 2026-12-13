@@ -3,7 +3,7 @@ name: Website (GitHub Pages)
 on:
   push:
     branches: [main, 'v2-*']
-    paths: ['web/**', 'src/core/**', '.github/workflows/pages.yml']
+    paths: ['web/**', 'src/core/**', 'package.json', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -24,7 +24,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: web/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+      - name: Install root (shared src/core needs its tsconfig base)
+        run: npm ci --ignore-scripts
       - name: Install
         working-directory: web
         run: npm ci
