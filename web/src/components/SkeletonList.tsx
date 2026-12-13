@@ -1,9 +1,6 @@
 export function SkeletonList() {
   return (
     <div className="ib-page-container" aria-busy="true" aria-label="Loading encrypted vault">
-      <div className="ib-strap-line">
-        <span className="ib-skel ib-skel-sm" style={{ width: 220 }} />
-      </div>
       <div className="ib-front-grid">
         <div className="ib-feature-col">
           <div className="ib-lead-skeleton">

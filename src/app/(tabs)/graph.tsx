@@ -100,9 +100,14 @@ export default function GraphScreen() {
       <View style={styles.headerRow}>
         <View>
           <Text style={[styles.title, { color: p.ink }]}>Graph</Text>
-          <Text style={[styles.subMono, { color: p.muted }]}>
-            {graph.nodes.length} NODES · {graph.edges.length} EDGES
-          </Text>
+          <View style={styles.subRow}>
+            <Text style={[styles.subText, { color: p.muted }]}>
+              <Text style={styles.subNum}>{graph.nodes.length}</Text> nodes
+            </Text>
+            <Text style={[styles.subText, { color: p.muted }]}>
+              <Text style={styles.subNum}>{graph.edges.length}</Text> edges
+            </Text>
+          </View>
         </View>
         <Pressable
           onPress={() => {
@@ -117,7 +122,7 @@ export default function GraphScreen() {
           ]}
         >
           <Ionicons name="locate-outline" size={16} color={p.ink} />
-          <Text style={[styles.recenterText, { color: p.ink }]}>RESET</Text>
+          <Text style={[styles.recenterText, { color: p.ink }]}>Reset</Text>
         </Pressable>
       </View>
 
@@ -169,17 +174,18 @@ export default function GraphScreen() {
                     <>
                       <TypeIcon type={selectedNode.type} size={14} />
                       <Text style={[styles.sheetType, { color: typeColor(selectedNode.type) }]}>
-                        {TYPE_META[selectedNode.type].label.toUpperCase()}
+                        {TYPE_META[selectedNode.type].label}
                       </Text>
                     </>
                   ) : (
                     <>
                       <Ionicons name="person-outline" size={14} color={p.ink} />
-                      <Text style={[styles.sheetType, { color: p.ink }]}>PERSON</Text>
+                      <Text style={[styles.sheetType, { color: p.ink }]}>Person</Text>
                     </>
                   )}
                   <Text style={[styles.sheetMeta, { color: p.faint }]}>
-                    · {selectedNeighborCount} {selectedNeighborCount === 1 ? 'LINK' : 'LINKS'}
+                    <Text style={styles.sheetCount}>{selectedNeighborCount}</Text>{' '}
+                    {selectedNeighborCount === 1 ? 'link' : 'links'}
                   </Text>
                 </View>
 
@@ -201,10 +207,10 @@ export default function GraphScreen() {
                   <View style={styles.sheetFooter}>
                     <View style={styles.sheetMetaRow}>
                       {selectedItem.person ? (
-                        <Text style={[styles.sheetMeta, { color: p.muted }]}>@{selectedItem.person}</Text>
+                        <Text style={[styles.sheetMeta, { color: p.muted }]}>{selectedItem.person}</Text>
                       ) : null}
                       {selectedItem.count > 1 ? (
-                        <Text style={[styles.sheetMeta, { color: p.muted }]}>×{selectedItem.count}</Text>
+                        <Text style={[styles.sheetCount, { color: p.muted }]}>×{selectedItem.count}</Text>
                       ) : null}
                     </View>
                     <Button
@@ -218,7 +224,7 @@ export default function GraphScreen() {
                 </>
               ) : (
                 <>
-                  <Text style={[styles.sheetBody, { color: p.ink }]}>@{selectedNode.label}</Text>
+                  <Text style={[styles.sheetBody, { color: p.ink }]}>{selectedNode.label}</Text>
                   <View style={styles.personList}>
                     {personConnectedItems.map((it) => (
                       <Pressable
@@ -259,15 +265,22 @@ const styles = StyleSheet.create({
     paddingBottom: SPACE[1],
   },
   title: {
-    fontFamily: FONTS.bold,
-    fontSize: 28,
-    letterSpacing: -0.6,
+    fontFamily: FONTS.display,
+    fontSize: 30,
   },
-  subMono: {
-    fontFamily: FONTS.mono,
-    fontSize: 10,
-    letterSpacing: 1.0,
+  subRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
     marginTop: 2,
+  },
+  subText: {
+    fontFamily: FONTS.regular,
+    fontSize: 13,
+  },
+  subNum: {
+    fontFamily: FONTS.mono,
+    fontSize: 12,
   },
   recenterBtn: {
     flexDirection: 'row',
@@ -279,9 +292,8 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   recenterText: {
-    fontFamily: FONTS.monoBold,
-    fontSize: 10,
-    letterSpacing: 0.8,
+    fontFamily: FONTS.medium,
+    fontSize: 13,
   },
   chipsScroll: {
     flexGrow: 0,
@@ -311,16 +323,19 @@ const styles = StyleSheet.create({
   sheetBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
   },
   sheetType: {
-    fontFamily: FONTS.monoBold,
-    fontSize: 11,
-    letterSpacing: 1.0,
+    fontFamily: FONTS.semibold,
+    fontSize: 13,
   },
   sheetMeta: {
+    fontFamily: FONTS.regular,
+    fontSize: 13,
+  },
+  sheetCount: {
     fontFamily: FONTS.mono,
-    fontSize: 11,
+    fontSize: 12,
   },
   sheetBody: {
     fontFamily: FONTS.medium,

@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { StripeAccent } from '../components/Logo';
 import { emptyTrash, restoreItem, trashedItems } from '../data/store';
 import type { VaultState } from '@core/vault';
 import { formatRelativePast, TYPE_META } from '../lib/format';
@@ -21,13 +20,9 @@ export function TrashView({ state, nowMs }: TrashViewProps) {
     <div className="ib-page-container ib-narrow-page">
       <header className="ib-page-header">
         <div>
-          <div className="ib-section-title-wrap">
-            <StripeAccent />
-            <span className="label">TRASH · {items.length}</span>
-          </div>
           <h1 className="ib-page-title">Deleted items</h1>
           <p className="ib-page-sub">
-            Items moved to trash stay here until you restore them or permanently purge them across devices.
+            Items stay here until you restore them or empty the trash across all paired devices.
           </p>
         </div>
 
@@ -44,7 +39,7 @@ export function TrashView({ state, nowMs }: TrashViewProps) {
 
       {items.length === 0 ? (
         <div className="ib-empty-state">
-          <div className="label">TRASH IS EMPTY</div>
+          <div className="label">Trash is empty</div>
           <p className="ib-empty-copy">Nothing in the bin right now.</p>
         </div>
       ) : (
@@ -67,13 +62,13 @@ export function TrashView({ state, nowMs }: TrashViewProps) {
                   <div className="ib-trash-content">
                     <div className="ib-row-text">{item.text}</div>
                     <div className="ib-row-meta">
-                      <span className="ib-row-type mono" style={{ color: `var(${meta.cssVar})` }}>
-                        {meta.short}
+                      <span className="ib-row-type" style={{ color: `var(${meta.cssVar})` }}>
+                        {meta.label}
                       </span>
                       {item.person && <span className="ib-row-person">{item.person}</span>}
                       {item.deleted_at && (
-                        <span className="mono ib-muted-meta">
-                          trashed {formatRelativePast(item.deleted_at, nowMs)}
+                        <span className="ib-muted-meta">
+                          Trashed <span className="mono">{formatRelativePast(item.deleted_at, nowMs)}</span>
                         </span>
                       )}
                     </div>

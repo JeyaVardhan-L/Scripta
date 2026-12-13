@@ -18,14 +18,14 @@ export const TYPE_META: Record<ItemType, TypeMeta> = {
 };
 
 const pad = (n: number) => String(n).padStart(2, '0');
-const WEEKDAYS_SHORT = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'] as const;
-const MONTHS_SHORT = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'] as const;
+const WEEKDAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
 
 export function formatMastheadDate(ts: number): string {
   const d = new Date(ts);
-  const wd = WEEKDAYS_SHORT[d.getDay()] ?? 'DAY';
-  const mo = MONTHS_SHORT[d.getMonth()] ?? 'MON';
-  return `${wd} ${d.getDate()} ${mo} · ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const wd = WEEKDAYS_SHORT[d.getDay()] ?? 'Day';
+  const mo = MONTHS_SHORT[d.getMonth()] ?? 'Mon';
+  return `${wd} ${d.getDate()} ${mo} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 export function formatRailTimestamp(ts: number, nowMs: number): string {
@@ -34,8 +34,8 @@ export function formatRailTimestamp(ts: number, nowMs: number): string {
   const day = localDateString(d);
   const hhmm = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
   if (day === today) return hhmm;
-  const mo = MONTHS_SHORT[d.getMonth()] ?? 'MON';
-  return `${d.getDate()} ${mo} · ${hhmm}`;
+  const mo = MONTHS_SHORT[d.getMonth()] ?? 'Mon';
+  return `${d.getDate()} ${mo} ${hhmm}`;
 }
 
 export function formatDuration(ms: number | null): string | null {
@@ -47,15 +47,15 @@ export function formatDuration(ms: number | null): string | null {
 }
 
 export function formatRelativeSync(ts: number | null, nowMs: number): string {
-  if (!ts) return 'NEVER SYNCED';
+  if (!ts) return 'Never synced';
   const diffSec = Math.max(0, Math.floor((nowMs - ts) / 1000));
-  if (diffSec < 45) return 'SYNCED JUST NOW';
+  if (diffSec < 45) return 'Synced just now';
   const mins = Math.floor(diffSec / 60);
-  if (mins < 60) return `SYNCED ${mins}M AGO`;
+  if (mins < 60) return `Synced ${mins}m ago`;
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `SYNCED ${hrs}H AGO`;
+  if (hrs < 24) return `Synced ${hrs}h ago`;
   const days = Math.floor(hrs / 24);
-  return `SYNCED ${days}D AGO`;
+  return `Synced ${days}d ago`;
 }
 
 export function formatRelativePast(ts: number, nowMs: number): string {

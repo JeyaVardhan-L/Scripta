@@ -1,11 +1,12 @@
+import { Gloock_400Regular } from '@expo-google-fonts/gloock';
 import {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Inter_700Bold,
-  Inter_900Black,
-  useFonts as useInterFonts,
-} from '@expo-google-fonts/inter';
+  HankenGrotesk_400Regular,
+  HankenGrotesk_500Medium,
+  HankenGrotesk_600SemiBold,
+  HankenGrotesk_700Bold,
+  HankenGrotesk_800ExtraBold,
+  useFonts as useBodyFonts,
+} from '@expo-google-fonts/hanken-grotesk';
 import {
   JetBrainsMono_500Medium,
   JetBrainsMono_700Bold,
@@ -28,19 +29,20 @@ export default function RootLayout() {
   const dark = useIsDark();
   const [error, setError] = useState<string | null>(null);
 
-  const [interLoaded, interError] = useInterFonts({
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
-    Inter_900Black,
+  const [bodyLoaded, bodyError] = useBodyFonts({
+    HankenGrotesk_400Regular,
+    HankenGrotesk_500Medium,
+    HankenGrotesk_600SemiBold,
+    HankenGrotesk_700Bold,
+    HankenGrotesk_800ExtraBold,
+    Gloock_400Regular,
   });
   const [monoLoaded, monoError] = useMonoFonts({
     JetBrainsMono_500Medium,
     JetBrainsMono_700Bold,
   });
 
-  const ready = (interLoaded || !!interError) && (monoLoaded || !!monoError);
+  const ready = (bodyLoaded || !!bodyError) && (monoLoaded || !!monoError);
 
   useEffect(() => {
     bootstrap().catch((e) => setError(String(e?.message ?? e)));
@@ -67,16 +69,16 @@ export default function RootLayout() {
           screenOptions={{
             headerStyle: { backgroundColor: p.bg },
             headerTintColor: p.ink,
-            headerTitleStyle: { fontFamily: FONTS.monoBold, fontSize: 13 },
+            headerTitleStyle: { fontFamily: FONTS.display, fontSize: 20 },
             headerShadowVisible: false,
             contentStyle: { backgroundColor: p.bg },
           }}
         >
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="item/[id]" options={{ title: 'ITEM' }} />
-          <Stack.Screen name="queue" options={{ title: 'QUEUE' }} />
-          <Stack.Screen name="trash" options={{ title: 'TRASH' }} />
-          <Stack.Screen name="sync" options={{ title: 'SYNC' }} />
+          <Stack.Screen name="item/[id]" options={{ title: 'Item' }} />
+          <Stack.Screen name="queue" options={{ title: 'Queue' }} />
+          <Stack.Screen name="trash" options={{ title: 'Trash' }} />
+          <Stack.Screen name="sync" options={{ title: 'Sync' }} />
           <Stack.Screen name="record" options={{ headerShown: false }} />
         </Stack>
       </SafeAreaProvider>

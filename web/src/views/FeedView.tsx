@@ -4,14 +4,11 @@ import { describeDueDate, localDateString, startOfLocalDay, startOfLocalWeek } f
 import { ITEM_TYPES, type Item, type ItemType } from '@core/types';
 import type { VaultState } from '@core/vault';
 import { ItemRow } from '../components/ItemRow';
-import { StripeAccent } from '../components/Logo';
 import { liveItems, sourcesFor, toggleDone } from '../data/store';
 import {
   endOfLocalWeekMs,
   formatDuration,
-  formatMastheadDate,
   formatRailTimestamp,
-  formatRelativeSync,
   isOverdue,
   TYPE_META,
 } from '../lib/format';
@@ -54,6 +51,7 @@ export function FeedView({
   lastSyncAt,
   nowMs,
 }: FeedViewProps) {
+  void lastSyncAt;
   const [query, setQuery] = useState('');
   const [selectedTypes, setSelectedTypes] = useState<Set<ItemType>>(() => new Set());
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('open');
@@ -83,15 +81,6 @@ export function FeedView({
   }, [drawerOpen]);
 
   const allLive = useMemo(() => liveItems(state), [state]);
-
-  const openCount = useMemo(
-    () => allLive.reduce((acc, it) => acc + (it.status === 'open' ? 1 : 0), 0),
-    [allLive],
-  );
-  const recurringCount = useMemo(
-    () => allLive.reduce((acc, it) => acc + (it.status === 'open' && it.count > 1 ? 1 : 0), 0),
-    [allLive],
-  );
 
   // Lead story: most recurring open item across live items
   const leadItem = useMemo(() => {
@@ -174,7 +163,7 @@ export function FeedView({
       });
       return keys.map((k) => ({
         key: `person:${k}`,
-        title: k.toUpperCase(),
+        title: k,
         items: map.get(k) ?? [],
         accentColor: undefined as string | undefined,
       }));
@@ -193,7 +182,7 @@ export function FeedView({
       return [
         {
           key: `type:${t}`,
-          title: meta.plural.toUpperCase(),
+          title: meta.plural,
           items: list,
           accentColor: `var(${meta.cssVar})`,
         },
@@ -237,21 +226,6 @@ export function FeedView({
 
   return (
     <div className="ib-page-container">
-      <div className="ib-strap-line mono">
-        <span className="ib-tally-dot" aria-hidden="true" />
-        <span>{formatMastheadDate(nowMs)}</span>
-        <span aria-hidden="true">·</span>
-        <span>{openCount} OPEN</span>
-        {recurringCount > 0 && (
-          <>
-            <span aria-hidden="true">·</span>
-            <span>{recurringCount} RECURRING</span>
-          </>
-        )}
-        <span aria-hidden="true">·</span>
-        <span>{formatRelativeSync(lastSyncAt, nowMs)}</span>
-      </div>
-
       <div className="ib-front-grid">
         <div className="ib-feature-col">
           {showLead && leadItem && (
@@ -262,20 +236,6 @@ export function FeedView({
               transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
               style={{ '--lead-accent': `var(${TYPE_META[leadItem.type].cssVar})` } as React.CSSProperties}
             >
-              <div className="ib-lead-kicker">
-                <div className="ib-lead-kicker-left">
-                  <StripeAccent />
-                  <span className="label">LEAD SIGNAL</span>
-                  <span
-                    className="ib-lead-type mono"
-                    style={{ color: `var(${TYPE_META[leadItem.type].cssVar})` }}
-                  >
-                    {TYPE_META[leadItem.type].short}
-                  </span>
-                </div>
-                <span className="ib-lead-count mono">×{leadItem.count}</span>
-              </div>
-
               <button
                 type="button"
                 className="ib-lead-headline-btn"
@@ -285,6 +245,13 @@ export function FeedView({
               </button>
 
               <div className="ib-lead-meta">
+                <span
+                  className="ib-lead-type"
+                  style={{ color: `var(${TYPE_META[leadItem.type].cssVar})` }}
+                >
+                  {TYPE_META[leadItem.type].label}
+                </span>
+                {leadItem.count > 1 && <span className="ib-lead-count mono">×{leadItem.count}</span>}
                 {leadItem.person && <span className="ib-lead-person">{leadItem.person}</span>}
                 {leadItem.due_date && (
                   <span
@@ -295,7 +262,7 @@ export function FeedView({
                 )}
                 <button
                   type="button"
-                  className="ib-lead-done-btn mono"
+                  className="ib-lead-done-btn"
                   onClick={() => toggleDone(leadItem.id)}
                 >
                   Mark done
@@ -304,7 +271,7 @@ export function FeedView({
 
               {leadExcerpt && (
                 <div className="ib-lead-excerpt">
-                  <span className="label">WHAT YOU SAID</span>
+                  <span className="label">What you said</span>
                   <p className="ib-lead-quote">“{leadExcerpt.excerpt}”</p>
                 </div>
               )}
@@ -344,11 +311,11 @@ export function FeedView({
               {query ? (
                 <button
                   type="button"
-                  className="ib-search-clear mono"
+                  className="ib-search-clear"
                   onClick={() => setQuery('')}
                   aria-label="Clear search"
                 >
-                  ESC
+                  Clear
                 </button>
               ) : (
                 <kbd className="ib-kbd mono" aria-hidden="true">
@@ -384,7 +351,7 @@ export function FeedView({
                       key={opt.id}
                       type="button"
                       aria-pressed={active}
-                      className={`ib-seg-btn mono ${active ? 'is-active' : ''}`}
+                      className={`ib-seg-btn ${active ? 'is-active' : ''}`}
                       onClick={() => setStatusFilter(opt.id)}
                     >
                       {opt.label}
@@ -415,7 +382,7 @@ export function FeedView({
               {selectedTypes.size > 0 && (
                 <button
                   type="button"
-                  className="ib-text-link mono"
+                  className="ib-text-link"
                   onClick={() => setSelectedTypes(new Set())}
                 >
                   Clear types
@@ -426,7 +393,7 @@ export function FeedView({
 
           {sections.length === 0 ? (
             <div className="ib-empty-state">
-              <div className="label">NO MATCHING ITEMS</div>
+              <div className="label">No matching items</div>
               <p className="ib-empty-copy">
                 {allLive.length === 0
                   ? 'Your vault is empty. Record a voice note on your phone and sync to see it here.'
@@ -453,13 +420,13 @@ export function FeedView({
                 <section key={sec.key} className="ib-section-group" aria-label={sec.title}>
                   <header className="ib-section-header">
                     <div className="ib-section-title-wrap">
-                      <StripeAccent />
                       <h2
-                        className="ib-section-title mono"
+                        className="ib-section-title"
                         style={sec.accentColor ? { color: sec.accentColor } : undefined}
                       >
-                        {sec.title} · {sec.items.length}
+                        {sec.title}
                       </h2>
+                      <span className="ib-section-count mono">{sec.items.length}</span>
                     </div>
                   </header>
                   <div className="ib-rows-stack">
@@ -484,7 +451,7 @@ export function FeedView({
 
         <aside className="ib-rail-col" aria-label="Latest voice captures">
           <div className="ib-rail-head">
-            <span className="label">LATEST CAPTURES</span>
+            <span className="label">Latest captures</span>
             <span className="mono ib-rail-count">{captures.length}</span>
           </div>
 
@@ -503,13 +470,13 @@ export function FeedView({
                     aria-expanded={expanded}
                     onClick={() => toggleCapture(cap.id)}
                   >
-                    <div className="ib-rail-item-top mono">
-                      <span>{formatRailTimestamp(cap.created_at, nowMs)}</span>
+                    <div className="ib-rail-item-top">
+                      <span className="mono">{formatRailTimestamp(cap.created_at, nowMs)}</span>
                       <span className="ib-rail-item-right">
-                        {dur && <span>{dur}</span>}
+                        {dur && <span className="mono">{dur}</span>}
                         {cap.status !== 'processed' && (
                           <span className={`ib-cap-status is-${cap.status}`}>
-                            {cap.status.toUpperCase()}
+                            {cap.status.charAt(0).toUpperCase() + cap.status.slice(1)}
                           </span>
                         )}
                       </span>

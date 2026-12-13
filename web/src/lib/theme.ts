@@ -18,9 +18,7 @@ export function getInitialTheme(): ThemeMode {
 }
 
 export function applyThemeClass(theme: ThemeMode): void {
-  const root = document.documentElement;
-  root.classList.remove('light', 'dark');
-  root.classList.add(theme);
+  document.documentElement.dataset.theme = theme;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
     meta.setAttribute('content', theme === 'light' ? '#f6f4f2' : '#121211');

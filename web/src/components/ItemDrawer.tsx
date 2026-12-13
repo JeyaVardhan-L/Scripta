@@ -16,10 +16,10 @@ interface ItemDrawerProps {
 }
 
 const EDGE_LABELS: Record<EdgeKind, string> = {
-  related: 'RELATED',
-  together: 'SAME CAPTURE',
-  person: 'PERSON',
-  similar: 'SIMILAR',
+  related: 'Related',
+  together: 'Same capture',
+  person: 'Person',
+  similar: 'Similar',
 };
 
 export function ItemDrawer({ item, state, onClose, onSelectItem, nowMs }: ItemDrawerProps) {
@@ -211,7 +211,7 @@ export function ItemDrawer({ item, state, onClose, onSelectItem, nowMs }: ItemDr
                   onClick={() => updateItem(item.id, { status: item.status === 'done' ? 'open' : 'done' })}
                 >
                   <span className="ib-status-dot" aria-hidden="true" />
-                  <span className="mono">{item.status === 'done' ? 'DONE' : 'OPEN'}</span>
+                  <span>{item.status === 'done' ? 'Done' : 'Open'}</span>
                 </button>
                 {item.count > 1 && (
                   <span className="ib-count-badge mono">×{item.count}</span>
@@ -245,7 +245,7 @@ export function ItemDrawer({ item, state, onClose, onSelectItem, nowMs }: ItemDr
 
             <div className="ib-drawer-scroll" data-lenis-prevent>
               <div className="ib-drawer-section">
-                <div className="label ib-drawer-label">TYPE</div>
+                <div className="label ib-drawer-label">Type</div>
                 <div className="ib-type-chips" role="radiogroup" aria-label="Item type">
                   {ITEM_TYPES.map((t) => {
                     const meta = TYPE_META[t];
@@ -272,7 +272,7 @@ export function ItemDrawer({ item, state, onClose, onSelectItem, nowMs }: ItemDr
 
               <div className="ib-drawer-section">
                 <label htmlFor="ib-drawer-text" className="label ib-drawer-label">
-                  NOTE
+                  Note
                 </label>
                 <textarea
                   ref={textareaRef}
@@ -296,7 +296,7 @@ export function ItemDrawer({ item, state, onClose, onSelectItem, nowMs }: ItemDr
               <div className="ib-drawer-fields">
                 <div className="ib-field">
                   <label htmlFor="ib-drawer-person" className="label ib-drawer-label">
-                    PERSON
+                    Person
                   </label>
                   <input
                     id="ib-drawer-person"
@@ -315,7 +315,7 @@ export function ItemDrawer({ item, state, onClose, onSelectItem, nowMs }: ItemDr
                 <div className="ib-field">
                   <div className="ib-field-head">
                     <label htmlFor="ib-drawer-due" className="label ib-drawer-label">
-                      DUE DATE
+                      Due date
                     </label>
                     {dueDraft && (
                       <span className={`mono ib-due-hint ${overdue ? 'is-overdue' : ''}`}>
@@ -356,14 +356,19 @@ export function ItemDrawer({ item, state, onClose, onSelectItem, nowMs }: ItemDr
                 </div>
               </div>
 
-              <div className="ib-drawer-timestamps mono">
-                <span>CREATED {formatDateTime(item.created_at)}</span>
-                <span>LAST SEEN {formatDateTime(item.last_seen_at)}</span>
+              <div className="ib-drawer-timestamps">
+                <span>
+                  Created <span className="mono">{formatDateTime(item.created_at)}</span>
+                </span>
+                <span>
+                  Last seen <span className="mono">{formatDateTime(item.last_seen_at)}</span>
+                </span>
               </div>
 
               <section className="ib-drawer-section">
-                <div className="label ib-drawer-label">
-                  WHAT YOU SAID · {sources.length}
+                <div className="ib-drawer-section-head">
+                  <span className="label">What you said</span>
+                  <span className="ib-muted-meta mono">{sources.length}</span>
                 </div>
                 {sources.length === 0 ? (
                   <p className="ib-muted-copy">No recorded transcript excerpts attached to this item.</p>
@@ -383,7 +388,7 @@ export function ItemDrawer({ item, state, onClose, onSelectItem, nowMs }: ItemDr
                             <div className="ib-source-expand">
                               <button
                                 type="button"
-                                className="ib-text-link mono"
+                                className="ib-text-link"
                                 aria-expanded={isExpanded}
                                 onClick={() => toggleSourceExpanded(key)}
                               >
@@ -403,8 +408,9 @@ export function ItemDrawer({ item, state, onClose, onSelectItem, nowMs }: ItemDr
 
               {related.length > 0 && (
                 <section className="ib-drawer-section">
-                  <div className="label ib-drawer-label">
-                    RELATED ITEMS · {related.length}
+                  <div className="ib-drawer-section-head">
+                    <span className="label">Related items</span>
+                    <span className="ib-muted-meta mono">{related.length}</span>
                   </div>
                   <div className="ib-linked-list">
                     {related.map((rel) => {
@@ -425,8 +431,8 @@ export function ItemDrawer({ item, state, onClose, onSelectItem, nowMs }: ItemDr
                             aria-hidden="true"
                           />
                           <span className="ib-linked-text">{rel.text}</span>
-                          <span className="ib-linked-kind mono" style={{ color: `var(${meta.cssVar})` }}>
-                            {meta.short}
+                          <span className="ib-linked-kind" style={{ color: `var(${meta.cssVar})` }}>
+                            {meta.label}
                           </span>
                         </button>
                       );
@@ -437,8 +443,9 @@ export function ItemDrawer({ item, state, onClose, onSelectItem, nowMs }: ItemDr
 
               {neighbours.length > 0 && (
                 <section className="ib-drawer-section">
-                  <div className="label ib-drawer-label">
-                    GRAPH NEIGHBOURS · {neighbours.length}
+                  <div className="ib-drawer-section-head">
+                    <span className="label">Graph neighbours</span>
+                    <span className="ib-muted-meta mono">{neighbours.length}</span>
                   </div>
                   <div className="ib-linked-list">
                     {neighbours.map((nb) => {
@@ -448,7 +455,7 @@ export function ItemDrawer({ item, state, onClose, onSelectItem, nowMs }: ItemDr
                           <div key={`${nb.id}-${nb.edgeKind}`} className="ib-linked-row is-static">
                             <span className="ib-person-ring" aria-hidden="true" />
                             <span className="ib-linked-text">{nb.label}</span>
-                            <span className="ib-linked-kind mono">{EDGE_LABELS[nb.edgeKind]}</span>
+                            <span className="ib-linked-kind">{EDGE_LABELS[nb.edgeKind]}</span>
                           </div>
                         );
                       }
@@ -468,7 +475,7 @@ export function ItemDrawer({ item, state, onClose, onSelectItem, nowMs }: ItemDr
                             aria-hidden="true"
                           />
                           <span className="ib-linked-text">{nb.label}</span>
-                          <span className="ib-linked-kind mono">{EDGE_LABELS[nb.edgeKind]}</span>
+                          <span className="ib-linked-kind">{EDGE_LABELS[nb.edgeKind]}</span>
                         </button>
                       );
                     })}

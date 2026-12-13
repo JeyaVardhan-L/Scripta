@@ -1,7 +1,6 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import type { ResortPlan } from '@core/resort';
 import { describeDueDate } from '@core/dates';
-import { StripeAccent } from '../components/Logo';
 import { applyResort, copyForAi, downloadForAi, previewResort } from '../data/store';
 import { TYPE_META } from '../lib/format';
 
@@ -74,33 +73,33 @@ export function ResortView() {
     <div className="ib-page-container ib-narrow-page">
       <header className="ib-page-header">
         <div>
-          <div className="ib-section-title-wrap">
-            <StripeAccent />
-            <span className="label">AI RE-SORT</span>
-          </div>
           <h1 className="ib-page-title">Re-sort with a bigger model</h1>
           <p className="ib-page-sub">
-            Export every raw transcript and your current items as one self-explaining JSON bundle, then let any frontier AI clean up duplicates, fix speech-to-text errors, and link related ideas. When you apply the result, replaced items move safely to the Trash so nothing is ever lost.
+            Export your transcripts and current items as a JSON file, run it through an AI model to merge duplicates, fix transcription errors, and link related items, then import the result. Replaced items move to Trash.
           </p>
         </div>
       </header>
 
       <section className="ib-resort-step" aria-label="Export for AI">
-        <div className="label">01 · EXPORT VAULT BUNDLE</div>
+        <div className="ib-step-heading">
+          <span className="ib-step-num mono">01</span>
+          <span className="label">Export bundle</span>
+        </div>
         <div className="ib-resort-actions">
           <button type="button" className="ib-btn ib-btn-primary" onClick={downloadForAi}>
             Download file for AI
           </button>
           <button type="button" className="ib-btn ib-btn-ghost" onClick={() => void handleCopy()}>
-            {copied ? 'Copied ✓' : 'Copy for AI'}
+            {copied ? 'Copied' : 'Copy for AI'}
           </button>
         </div>
       </section>
 
       <section className="ib-resort-step" aria-label="Import AI response">
         <div className="ib-resort-step-head">
-          <label htmlFor="ib-resort-textarea" className="label">
-            02 · PASTE OR IMPORT THE AI’S ANSWER
+          <label htmlFor="ib-resort-textarea" className="ib-step-heading">
+            <span className="ib-step-num mono">02</span>
+            <span className="label">Paste or import the answer</span>
           </label>
           <div className="ib-import-file-wrap">
             <input
@@ -116,7 +115,7 @@ export function ResortView() {
               className="ib-btn ib-btn-ghost ib-btn-xs"
               onClick={() => fileRef.current?.click()}
             >
-              Import file (.json / .txt)
+              Import file
             </button>
           </div>
         </div>
@@ -165,7 +164,7 @@ export function ResortView() {
         )}
 
         {appliedMessage && (
-          <div role="status" className="ib-success-banner mono">
+          <div role="status" className="ib-success-banner">
             {appliedMessage}
           </div>
         )}
@@ -175,13 +174,20 @@ export function ResortView() {
         <section className="ib-resort-preview" aria-label="Re-sort preview">
           <div className="ib-preview-head">
             <div>
-              <div className="label">03 · PREVIEW PLAN</div>
-              <div className="ib-preview-stats mono">
-                <span className="is-ok">+{plan.items.length} NEW ITEMS</span>
-                <span aria-hidden="true">·</span>
-                <span className="is-warn">{plan.trashIds.length} TO TRASH</span>
-                <span aria-hidden="true">·</span>
-                <span>{plan.links.length} LINKS</span>
+              <div className="ib-step-heading">
+                <span className="ib-step-num mono">03</span>
+                <span className="label">Preview plan</span>
+              </div>
+              <div className="ib-preview-stats">
+                <span className="is-ok">
+                  <span className="mono">+{plan.items.length}</span> new {plan.items.length === 1 ? 'item' : 'items'}
+                </span>
+                <span className="is-warn">
+                  <span className="mono">{plan.trashIds.length}</span> to trash
+                </span>
+                <span>
+                  <span className="mono">{plan.links.length}</span> {plan.links.length === 1 ? 'link' : 'links'}
+                </span>
               </div>
             </div>
 
@@ -202,7 +208,7 @@ export function ResortView() {
           {plan.warnings.length > 0 && (
             <ul className="ib-preview-warnings">
               {plan.warnings.map((w, idx) => (
-                <li key={idx} className="mono">
+                <li key={idx}>
                   {w}
                 </li>
               ))}
@@ -222,14 +228,14 @@ export function ResortView() {
                   <div className="ib-row-body is-static">
                     <span className="ib-row-text">{item.text}</span>
                     <span className="ib-row-meta">
-                      <span className="ib-row-type mono" style={{ color: `var(${meta.cssVar})` }}>
-                        {meta.short}
+                      <span className="ib-row-type" style={{ color: `var(${meta.cssVar})` }}>
+                        {meta.label}
                       </span>
                       {item.person && <span className="ib-row-person">{item.person}</span>}
                       {item.due_date && (
                         <span className="ib-row-due mono">{describeDueDate(item.due_date, now)}</span>
                       )}
-                      {item.status === 'done' && <span className="mono ib-muted-meta">DONE</span>}
+                      {item.status === 'done' && <span className="ib-muted-meta">Done</span>}
                       {item.count > 1 && <span className="ib-count-badge mono">×{item.count}</span>}
                     </span>
                   </div>

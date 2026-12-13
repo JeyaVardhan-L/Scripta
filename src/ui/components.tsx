@@ -266,10 +266,8 @@ export const SectionHeader = React.memo(function SectionHeader({
       <View style={styles.sectionLeft}>
         <StripeAccent />
         {type ? <TypeIcon type={type} size={13} /> : null}
-        <Text style={[styles.sectionTitle, { color: p.muted }]}>
-          {title.toUpperCase()}
-          {count != null ? ` · ${count}` : ''}
-        </Text>
+        <Text style={[styles.sectionTitle, { color: p.muted }]}>{title}</Text>
+        {count != null ? <Text style={[styles.sectionCount, { color: p.faint }]}>{count}</Text> : null}
       </View>
     </View>
   );
@@ -298,33 +296,38 @@ export function QueuePill() {
       style={[styles.pill, { borderColor: failed ? p.danger : p.lineStrong, backgroundColor: p.panel }]}
     >
       <View style={[styles.pillDot, { backgroundColor: tone }]} />
-      <Text style={[styles.pillText, { color: failed ? p.danger : p.ink }]}>
-        {q.pending ? `${q.pending} QUEUED` : ''}
-        {q.pending && q.failed ? ' · ' : ''}
-        {q.failed ? `${q.failed} FAILED` : ''}
-      </Text>
+      {q.pending ? (
+        <Text style={[styles.pillText, { color: failed ? p.danger : p.ink }]}>
+          <Text style={styles.pillCount}>{q.pending}</Text> queued
+        </Text>
+      ) : null}
+      {q.failed ? (
+        <Text style={[styles.pillText, { color: p.danger }]}>
+          <Text style={styles.pillCount}>{q.failed}</Text> failed
+        </Text>
+      ) : null}
     </PressableScale>
   );
 }
 
 function formatAgo(ts: number): string {
   const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
-  if (diffSec < 60) return 'JUST NOW';
+  if (diffSec < 60) return 'just now';
   const mins = Math.floor(diffSec / 60);
-  if (mins < 60) return `${mins}M AGO`;
+  if (mins < 60) return `${mins}m ago`;
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}H AGO`;
+  if (hrs < 24) return `${hrs}h ago`;
   const days = Math.floor(hrs / 24);
-  return `${days}D AGO`;
+  return `${days}d ago`;
 }
 
 export function formatSyncStrap(sync: ReturnType<typeof useSyncStatus>): string {
-  if (!sync.configured || sync.phase === 'off') return 'SYNC OFF';
-  if (sync.phase === 'syncing') return 'SYNCING…';
-  if (sync.phase === 'offline') return 'OFFLINE';
-  if (sync.phase === 'error') return 'SYNC ERROR';
-  if (sync.lastSyncAt) return `SYNCED ${formatAgo(sync.lastSyncAt)}`;
-  return 'SYNC READY';
+  if (!sync.configured || sync.phase === 'off') return 'Sync off';
+  if (sync.phase === 'syncing') return 'Syncing';
+  if (sync.phase === 'offline') return 'Offline';
+  if (sync.phase === 'error') return 'Sync error';
+  if (sync.lastSyncAt) return `Synced ${formatAgo(sync.lastSyncAt)}`;
+  return 'Sync ready';
 }
 
 export function SyncBadge() {
@@ -361,10 +364,10 @@ export function UpdateBanner({ onPress }: { onPress?: () => void }) {
 
   const label =
     u.phase === 'downloading'
-      ? `DOWNLOADING v${u.latest.version} · ${Math.round(u.progress * 100)}%`
+      ? `Downloading v${u.latest.version} (${Math.round(u.progress * 100)}%)`
       : u.phase === 'installing'
-        ? `INSTALLING v${u.latest.version}…`
-        : `UPDATE AVAILABLE · v${u.latest.version} (${formatBytes(u.latest.sizeBytes)})`;
+        ? `Installing v${u.latest.version}`
+        : `Update available: v${u.latest.version} (${formatBytes(u.latest.sizeBytes)})`;
 
   return (
     <Pressable
@@ -389,7 +392,7 @@ function SwipeActionLeft({ okColor, onTally, done }: { okColor: string; onTally:
   return (
     <View style={[styles.swipeLeft, { backgroundColor: okColor }]}>
       <Ionicons name={done ? 'refresh' : 'checkmark'} size={18} color={onTally} />
-      <Text style={[styles.swipeLabel, { color: onTally }]}>{done ? 'REOPEN' : 'DONE'}</Text>
+      <Text style={[styles.swipeLabel, { color: onTally }]}>{done ? 'Reopen' : 'Done'}</Text>
     </View>
   );
 }
@@ -397,7 +400,7 @@ function SwipeActionLeft({ okColor, onTally, done }: { okColor: string; onTally:
 function SwipeActionRight({ tallyColor, onTally }: { tallyColor: string; onTally: string }) {
   return (
     <View style={[styles.swipeRight, { backgroundColor: tallyColor }]}>
-      <Text style={[styles.swipeLabel, { color: onTally }]}>TRASH</Text>
+      <Text style={[styles.swipeLabel, { color: onTally }]}>Trash</Text>
       <Ionicons name="trash-outline" size={18} color={onTally} />
     </View>
   );
@@ -495,11 +498,11 @@ export const ItemRow = React.memo(function ItemRow({
           {!compact && (item.person || item.due_date) ? (
             <View style={styles.itemMeta}>
               {item.person ? (
-                <Text style={[styles.metaMono, { color: p.muted }]}>@{item.person}</Text>
+                <Text style={[styles.metaPerson, { color: p.muted }]}>{item.person}</Text>
               ) : null}
               {item.due_date ? (
                 <Text style={[styles.metaMono, { color: overdue ? p.danger : p.muted }]}>
-                  {describeDueDate(item.due_date, new Date()).toUpperCase()}
+                  {describeDueDate(item.due_date, new Date())}
                 </Text>
               ) : null}
             </View>
@@ -521,10 +524,8 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   label: {
-    fontFamily: FONTS.monoBold,
-    fontSize: 11,
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
+    fontFamily: FONTS.semibold,
+    fontSize: 13,
   },
   panel: {
     borderRadius: RADIUS.lg,
@@ -553,13 +554,11 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
   },
   btnText: {
-    fontFamily: FONTS.monoBold,
-    fontSize: 12,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
+    fontFamily: FONTS.semibold,
+    fontSize: 13,
   },
   btnTextSm: {
-    fontSize: 11,
+    fontSize: 13,
   },
   chip: {
     flexDirection: 'row',
@@ -574,12 +573,11 @@ const styles = StyleSheet.create({
   chipDot: {
     width: 7,
     height: 7,
-    borderRadius: 4,
+    borderRadius: RADIUS.xs,
   },
   chipText: {
-    fontFamily: FONTS.monoBold,
-    fontSize: 11,
-    letterSpacing: 0.6,
+    fontFamily: FONTS.medium,
+    fontSize: 13,
   },
   sectionHeader: {
     paddingHorizontal: SPACE[4],
@@ -592,9 +590,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   sectionTitle: {
-    fontFamily: FONTS.monoBold,
-    fontSize: 11,
-    letterSpacing: 1.2,
+    fontFamily: FONTS.semibold,
+    fontSize: 13,
+  },
+  sectionCount: {
+    fontFamily: FONTS.mono,
+    fontSize: 12,
   },
   emptyWrap: {
     paddingHorizontal: SPACE[6],
@@ -609,8 +610,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   emptySub: {
-    fontFamily: FONTS.mono,
-    fontSize: 11,
+    fontFamily: FONTS.regular,
+    fontSize: 13,
     textAlign: 'center',
   },
   pill: {
@@ -625,12 +626,14 @@ const styles = StyleSheet.create({
   pillDot: {
     width: 6,
     height: 6,
-    borderRadius: 3,
+    borderRadius: RADIUS.xs,
   },
   pillText: {
+    fontFamily: FONTS.medium,
+    fontSize: 13,
+  },
+  pillCount: {
     fontFamily: FONTS.monoBold,
-    fontSize: 10,
-    letterSpacing: 0.8,
   },
   bannerRow: {
     flexDirection: 'row',
@@ -643,9 +646,8 @@ const styles = StyleSheet.create({
   },
   bannerText: {
     flex: 1,
-    fontFamily: FONTS.monoBold,
-    fontSize: 11,
-    letterSpacing: 0.6,
+    fontFamily: FONTS.medium,
+    fontSize: 13,
   },
   itemRow: {
     flexDirection: 'row',
@@ -683,6 +685,10 @@ const styles = StyleSheet.create({
     gap: 10,
     marginTop: 4,
   },
+  metaPerson: {
+    fontFamily: FONTS.medium,
+    fontSize: 13,
+  },
   metaMono: {
     fontFamily: FONTS.mono,
     fontSize: 11,
@@ -713,8 +719,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   swipeLabel: {
-    fontFamily: FONTS.monoBold,
-    fontSize: 11,
-    letterSpacing: 1.1,
+    fontFamily: FONTS.semibold,
+    fontSize: 13,
   },
 });

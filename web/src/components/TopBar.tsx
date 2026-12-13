@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import type { SyncPhase } from '../data/store';
 import { formatRelativeSync } from '../lib/format';
 import type { ThemeMode } from '../lib/theme';
-import { Logo, StripeAccent } from './Logo';
+import { Logo } from './Logo';
 
 export type NavTab = 'today' | 'all' | 'graph' | 'trash' | 'resort';
 
@@ -65,11 +65,11 @@ export function TopBar({
 
   const syncLabel =
     phase === 'syncing'
-      ? 'SYNCING'
+      ? 'Syncing'
       : phase === 'offline'
-        ? 'OFFLINE'
+        ? 'Offline'
         : phase === 'error'
-          ? 'SYNC ERROR'
+          ? 'Sync error'
           : formatRelativeSync(lastSyncAt, nowMs);
 
   const syncTooltip = phase === 'error' && error ? error : syncLabel;
@@ -85,8 +85,7 @@ export function TopBar({
             aria-label="Idea Bucket home"
           >
             <Logo size={24} />
-            <span className="ib-wordmark">IDEA BUCKET</span>
-            <StripeAccent className="ib-wordmark-stripe" />
+            <span className="ib-wordmark">Idea Bucket</span>
           </button>
 
           <nav className="ib-nav-desktop" aria-label="Primary">
@@ -125,7 +124,7 @@ export function TopBar({
               tabIndex={phase === 'error' && error ? 0 : undefined}
             >
               <span className="ib-sync-dot" aria-hidden="true" />
-              <span className="mono">{syncLabel}</span>
+              <span>{syncLabel}</span>
               {phase === 'error' && error && (
                 <span className="ib-sync-tooltip" role="tooltip">
                   {error}
@@ -223,7 +222,7 @@ export function TopBar({
               aria-current={active ? 'page' : undefined}
               className={`ib-nav-mobile-btn ${active ? 'is-active' : ''}`}
             >
-              <span className="mono">{item.short}</span>
+              <span>{item.short}</span>
               {item.id === 'trash' && trashCount > 0 && (
                 <span className="ib-nav-mobile-badge mono">{trashCount}</span>
               )}

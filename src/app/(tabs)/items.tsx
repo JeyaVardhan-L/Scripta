@@ -244,9 +244,8 @@ const styles = StyleSheet.create({
     paddingBottom: SPACE[2],
   },
   title: {
-    fontFamily: FONTS.bold,
-    fontSize: 28,
-    letterSpacing: -0.6,
+    fontFamily: FONTS.display,
+    fontSize: 30,
   },
   headerRight: {
     flexDirection: 'row',

@@ -80,8 +80,8 @@ export const ItemRow = memo(function ItemRow({
       >
         <span className="ib-row-text">{item.text}</span>
         <span className="ib-row-meta">
-          <span className="ib-row-type mono" style={{ color: `var(${meta.cssVar})` }}>
-            {meta.short}
+          <span className="ib-row-type" style={{ color: `var(${meta.cssVar})` }}>
+            {meta.label}
           </span>
           {item.person && <span className="ib-row-person">{item.person}</span>}
           {dueText && (

@@ -19,11 +19,13 @@ export function useIsDark(): boolean {
 }
 
 export const FONTS = {
-  regular: 'Inter_400Regular',
-  medium: 'Inter_500Medium',
-  semibold: 'Inter_600SemiBold',
-  bold: 'Inter_700Bold',
-  black: 'Inter_900Black',
+  regular: 'HankenGrotesk_400Regular',
+  medium: 'HankenGrotesk_500Medium',
+  semibold: 'HankenGrotesk_600SemiBold',
+  bold: 'HankenGrotesk_700Bold',
+  black: 'HankenGrotesk_800ExtraBold',
+  /** display serif: screen titles and the wordmark only */
+  display: 'Gloock_400Regular',
   mono: 'JetBrainsMono_500Medium',
   monoBold: 'JetBrainsMono_700Bold',
 } as const;

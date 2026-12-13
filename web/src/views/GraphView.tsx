@@ -287,7 +287,7 @@ export function GraphView({ state, theme, onSelectItem }: GraphViewProps) {
 
       if (isHovered || (globalScale > 1.6 && node.kind !== 'capture')) {
         const fontSize = 12 / globalScale;
-        ctx.font = `500 ${fontSize}px Inter, system-ui, sans-serif`;
+        ctx.font = `500 ${fontSize}px "Hanken Grotesk", system-ui, sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
         const label = truncateLabel(node.label);
@@ -372,7 +372,7 @@ export function GraphView({ state, theme, onSelectItem }: GraphViewProps) {
     <div ref={containerRef} className="ib-graph-viewport">
       {graphData.nodes.length === 0 ? (
         <div className="ib-graph-empty">
-          <div className="label">GRAPH EMPTY</div>
+          <div className="label">Graph is empty</div>
           <p className="ib-empty-copy">
             No items match the current graph filters. Enable more types or record items to see connections.
           </p>
@@ -418,18 +418,21 @@ export function GraphView({ state, theme, onSelectItem }: GraphViewProps) {
 
       <div className={`ib-graph-panel ${panelOpen ? 'is-open' : 'is-collapsed'}`}>
         <div className="ib-graph-panel-head">
-          <span className="label">GRAPH · {graphData.nodes.length} NODES</span>
+          <div className="ib-graph-title">
+            <span className="label">Graph</span>
+            <span className="ib-muted-meta mono">{graphData.nodes.length}</span>
+          </div>
           <div className="ib-graph-panel-actions">
             <button
               type="button"
-              className="ib-text-link mono"
+              className="ib-text-link"
               onClick={() => fgRef.current?.zoomToFit(350, 48)}
             >
               Fit
             </button>
             <button
               type="button"
-              className="ib-text-link mono"
+              className="ib-text-link"
               onClick={() => setPanelOpen((v) => !v)}
               aria-expanded={panelOpen}
             >
@@ -454,14 +457,14 @@ export function GraphView({ state, theme, onSelectItem }: GraphViewProps) {
                     onClick={() => toggleType(t)}
                   >
                     <span className="ib-chip-dot" aria-hidden="true" />
-                    <span className="mono">{meta.label}</span>
+                    <span>{meta.label}</span>
                   </button>
                 );
               })}
             </div>
 
             <div className="ib-graph-toggles">
-              <label className="ib-toggle-row mono">
+              <label className="ib-toggle-row">
                 <input
                   type="checkbox"
                   checked={showDone}
@@ -469,7 +472,7 @@ export function GraphView({ state, theme, onSelectItem }: GraphViewProps) {
                 />
                 <span>Show done</span>
               </label>
-              <label className="ib-toggle-row mono">
+              <label className="ib-toggle-row">
                 <input
                   type="checkbox"
                   checked={includePeople}
@@ -480,9 +483,9 @@ export function GraphView({ state, theme, onSelectItem }: GraphViewProps) {
             </div>
 
             <label className="ib-slider-row">
-              <span className="ib-slider-head mono">
-                <span>SIMILARITY</span>
-                <span>{similarThreshold.toFixed(2)}</span>
+              <span className="ib-slider-head">
+                <span>Similarity</span>
+                <span className="mono">{similarThreshold.toFixed(2)}</span>
               </span>
               <input
                 type="range"
@@ -495,7 +498,7 @@ export function GraphView({ state, theme, onSelectItem }: GraphViewProps) {
               />
             </label>
 
-            <div className="ib-graph-legend mono">
+            <div className="ib-graph-legend">
               <span className="ib-legend-item">
                 <span className="ib-legend-line is-related" aria-hidden="true" />
                 Related
@@ -522,7 +525,7 @@ export function GraphView({ state, theme, onSelectItem }: GraphViewProps) {
       </div>
 
       {hoveredNode && (
-        <div className="ib-graph-hover-bar mono" aria-live="polite">
+        <div className="ib-graph-hover-bar" aria-live="polite">
           <span
             className="ib-linked-dot"
             style={{
@@ -532,7 +535,7 @@ export function GraphView({ state, theme, onSelectItem }: GraphViewProps) {
             }}
           />
           <span className="ib-graph-hover-text">{hoveredNode.label}</span>
-          {hoveredNode.kind === 'item' && <span className="ib-graph-hover-hint">CLICK TO EDIT</span>}
+          {hoveredNode.kind === 'item' && <span className="ib-graph-hover-hint">Click to edit</span>}
         </div>
       )}
     </div>

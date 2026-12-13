@@ -172,8 +172,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   ch: {
-    fontFamily: FONTS.monoBold,
-    fontSize: 9,
+    fontFamily: FONTS.semibold,
+    fontSize: 11,
     width: 10,
     textAlign: 'right',
   },

@@ -34,8 +34,8 @@ import { LevelMeter } from '../../ui/LevelMeter';
 import { Logo } from '../../ui/Logo';
 import { FONTS, MOTION, RADIUS, SPACE, usePalette } from '../../ui/theme';
 
-const WEEKDAYS_SHORT = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'] as const;
-const MONTHS_SHORT = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'] as const;
+const WEEKDAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
 
 function fmtElapsed(ms: number): string {
   const s = Math.floor(ms / 1000);
@@ -43,11 +43,11 @@ function fmtElapsed(ms: number): string {
 }
 
 function formatStrapDate(d: Date): string {
-  const wd = WEEKDAYS_SHORT[d.getDay()] ?? 'SUN';
-  const mon = MONTHS_SHORT[d.getMonth()] ?? 'JAN';
+  const wd = WEEKDAYS_SHORT[d.getDay()] ?? 'Sun';
+  const mon = MONTHS_SHORT[d.getMonth()] ?? 'Jan';
   const hh = String(d.getHours()).padStart(2, '0');
   const mm = String(d.getMinutes()).padStart(2, '0');
-  return `${wd} ${d.getDate()} ${mon} · ${hh}:${mm}`;
+  return `${wd} ${d.getDate()} ${mon} ${hh}:${mm}`;
 }
 
 export default function CaptureScreen() {
@@ -140,23 +140,23 @@ export default function CaptureScreen() {
         <View style={styles.mastheadRow}>
           <Logo size={30} />
           <Text style={[styles.masthead, { color: p.ink }]} numberOfLines={1} adjustsFontSizeToFit>
-            IDEA BUCKET
+            Idea Bucket
           </Text>
           <StripeAccent size="md" />
         </View>
 
         <View style={styles.strapRow}>
-          <Text style={[styles.strapText, { color: p.muted }]}>{formatStrapDate(now)}</Text>
+          <Text style={[styles.strapMono, { color: p.muted }]}>{formatStrapDate(now)}</Text>
           {queueTotal > 0 ? (
             <Pressable onPress={() => router.push('/queue')} hitSlop={6} accessibilityRole="button" accessibilityLabel="Open queue">
               <Text style={[styles.strapText, { color: queue.failed > 0 ? p.danger : p.warn }]}>
-                · {queueTotal} IN QUEUE
+                <Text style={styles.strapCount}>{queueTotal}</Text> in queue
               </Text>
             </Pressable>
           ) : null}
           <Pressable onPress={() => router.push('/sync')} hitSlop={6} accessibilityRole="button" accessibilityLabel="Open sync settings">
             <Text style={[styles.strapText, { color: sync.phase === 'error' ? p.danger : p.muted }]}>
-              · {formatSyncStrap(sync)}
+              {formatSyncStrap(sync)}
             </Text>
           </Pressable>
         </View>
@@ -176,7 +176,7 @@ export default function CaptureScreen() {
         >
           <View style={[styles.warnDot, { backgroundColor: p.warn }]} />
           <Text style={[styles.warningText, { color: p.ink }]} numberOfLines={1}>
-            DOWNLOAD SPEECH MODEL IN SETTINGS
+            Download speech model in Settings
           </Text>
           <Ionicons name="arrow-forward" size={14} color={p.muted} />
         </Pressable>
@@ -194,7 +194,7 @@ export default function CaptureScreen() {
         >
           <View style={[styles.warnDot, { backgroundColor: p.warn }]} />
           <Text style={[styles.warningText, { color: p.ink }]} numberOfLines={1}>
-            ADD AI API KEY IN SETTINGS
+            Add AI API key in Settings
           </Text>
           <Ionicons name="arrow-forward" size={14} color={p.muted} />
         </Pressable>
@@ -235,13 +235,17 @@ export default function CaptureScreen() {
               style={[styles.recordPulseOverlay, { backgroundColor: p.onTally }, pulseOverlayStyle]}
             />
             <Text style={[styles.recordLabel, { color: p.onTally }]}>
-              {recording
-                ? `■ STOP   ${fmtElapsed(state.elapsedMs)}`
-                : state.phase === 'starting'
-                  ? 'STARTING…'
-                  : state.phase === 'saving'
-                    ? 'SAVING…'
-                    : '● REC'}
+              {recording ? (
+                <>
+                  Stop <Text style={styles.recordElapsed}>{fmtElapsed(state.elapsedMs)}</Text>
+                </>
+              ) : state.phase === 'starting' ? (
+                'Starting…'
+              ) : state.phase === 'saving' ? (
+                'Saving…'
+              ) : (
+                'Record'
+              )}
             </Text>
           </Animated.View>
         </Pressable>
@@ -253,13 +257,13 @@ export default function CaptureScreen() {
               exiting={reducedMotion ? undefined : FadeOut.duration(220)}
               style={[styles.savedLabel, { color: p.ok }]}
             >
-              SAVED ✓
+              Saved
             </Animated.Text>
           ) : (
             <Text style={[styles.hintText, { color: recording ? p.tally : p.faint }]}>
               {recording
-                ? 'LISTENING · AUTO-STOPS AFTER SILENCE'
-                : 'TAP TO RECORD · STOPS AFTER A PAUSE'}
+                ? 'Listening, stops after silence'
+                : 'Tap to record, stops after a pause'}
             </Text>
           )}
         </View>
@@ -268,13 +272,13 @@ export default function CaptureScreen() {
       </View>
 
       <View style={styles.rail}>
-        <SectionHeader title="TODAY" count={today.length} />
+        <SectionHeader title="Today" count={today.length} />
         <FlashList
           data={today}
           keyExtractor={keyExtractor}
           renderItem={renderTodayItem}
           ListEmptyComponent={
-            <Empty text="Nothing captured today yet." sub="Tap ● REC and speak freely." />
+            <Empty text="Nothing captured today yet." sub="Tap Record and speak." />
           }
           contentContainerStyle={styles.listContent}
         />
@@ -298,22 +302,28 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   masthead: {
-    fontFamily: FONTS.black,
-    fontSize: 38,
-    lineHeight: 38,
-    letterSpacing: -1.5,
+    fontFamily: FONTS.display,
+    fontSize: 36,
+    lineHeight: 40,
+    letterSpacing: -0.5,
     flexShrink: 1,
   },
   strapRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 6,
+    gap: 12,
+  },
+  strapMono: {
+    fontFamily: FONTS.mono,
+    fontSize: 12,
   },
   strapText: {
-    fontFamily: FONTS.mono,
-    fontSize: 11,
-    letterSpacing: 0.8,
+    fontFamily: FONTS.medium,
+    fontSize: 13,
+  },
+  strapCount: {
+    fontFamily: FONTS.monoBold,
   },
   warningRow: {
     flexDirection: 'row',
@@ -326,17 +336,16 @@ const styles = StyleSheet.create({
   warnDot: {
     width: 6,
     height: 6,
-    borderRadius: 3,
+    borderRadius: RADIUS.xs,
   },
   warningText: {
     flex: 1,
-    fontFamily: FONTS.monoBold,
-    fontSize: 11,
-    letterSpacing: 0.8,
+    fontFamily: FONTS.medium,
+    fontSize: 13,
   },
   safeNote: {
     fontFamily: FONTS.regular,
-    fontSize: 12,
+    fontSize: 13,
     paddingHorizontal: SPACE[4],
     paddingBottom: SPACE[2],
   },
@@ -362,9 +371,11 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
   },
   recordLabel: {
-    fontFamily: FONTS.monoBold,
+    fontFamily: FONTS.semibold,
     fontSize: 16,
-    letterSpacing: 1.6,
+  },
+  recordElapsed: {
+    fontFamily: FONTS.monoBold,
   },
   statusSlot: {
     height: 20,
@@ -372,14 +383,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   savedLabel: {
-    fontFamily: FONTS.monoBold,
-    fontSize: 12,
-    letterSpacing: 1.4,
+    fontFamily: FONTS.semibold,
+    fontSize: 13,
   },
   hintText: {
-    fontFamily: FONTS.mono,
-    fontSize: 10,
-    letterSpacing: 1.0,
+    fontFamily: FONTS.regular,
+    fontSize: 13,
   },
   errorText: {
     fontFamily: FONTS.regular,

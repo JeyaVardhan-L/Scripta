@@ -10,42 +10,10 @@ export function Logo({ size = 28, className }: LogoProps) {
   const shapes = useMemo(() => logoShapes({ ink: 'var(--ink)' }), []);
 
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 1024 1024"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-    >
-      {shapes.map((sh, idx) => {
-        if (sh.kind === 'rect') {
-          return (
-            <rect
-              key={idx}
-              x={sh.x}
-              y={sh.y}
-              width={sh.w}
-              height={sh.h}
-              rx={sh.r}
-              fill={sh.fill}
-            />
-          );
-        }
-        if (sh.kind === 'circle') {
-          return <circle key={idx} cx={sh.cx} cy={sh.cy} r={sh.r} fill={sh.fill} />;
-        }
-        return (
-          <path
-            key={idx}
-            d={sh.d}
-            fill="none"
-            stroke={sh.stroke}
-            strokeWidth={sh.width}
-            strokeLinecap="round"
-          />
-        );
-      })}
+    <svg width={size} height={size} viewBox="180 180 664 750" aria-hidden="true" className={className}>
+      {shapes.map((sh, idx) => (
+        <path key={idx} d={sh.d} fill={sh.fill} fillRule="evenodd" />
+      ))}
     </svg>
   );
 }

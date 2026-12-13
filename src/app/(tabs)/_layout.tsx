@@ -13,10 +13,10 @@ import { SPECTRUM } from '../../core/design';
 import { FONTS, MOTION, usePalette } from '../../ui/theme';
 
 const TAB_ICONS: Record<string, { active: keyof typeof Ionicons.glyphMap; idle: keyof typeof Ionicons.glyphMap; label: string }> = {
-  index: { active: 'radio-button-on', idle: 'radio-button-off', label: 'CAPTURE' },
-  items: { active: 'list', idle: 'list-outline', label: 'ITEMS' },
-  graph: { active: 'git-network', idle: 'git-network-outline', label: 'GRAPH' },
-  settings: { active: 'settings', idle: 'settings-outline', label: 'SETTINGS' },
+  index: { active: 'radio-button-on', idle: 'radio-button-off', label: 'Capture' },
+  items: { active: 'list', idle: 'list-outline', label: 'Items' },
+  graph: { active: 'git-network', idle: 'git-network-outline', label: 'Graph' },
+  settings: { active: 'settings', idle: 'settings-outline', label: 'Settings' },
 };
 
 function SignalTabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
@@ -74,7 +74,7 @@ function SignalTabBar({ state, descriptors, emitter, navigateToTab, insets }: Bo
         const meta = TAB_ICONS[route.name] ?? {
           active: 'ellipse',
           idle: 'ellipse-outline',
-          label: (descriptors[route.key]?.options.title ?? route.name).toUpperCase(),
+          label: descriptors[route.key]?.options.title ?? route.name,
         };
         const tint = focused ? p.ink : p.faint;
 
@@ -160,8 +160,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   tabLabel: {
-    fontFamily: FONTS.monoBold,
-    fontSize: 10,
-    letterSpacing: 1.0,
+    fontFamily: FONTS.medium,
+    fontSize: 13,
   },
 });

@@ -63,7 +63,6 @@ export function ConfirmDialog({
             transition={{ type: 'spring', damping: 24, stiffness: 320 }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="label">CONFIRMATION</div>
             <h2 id="ib-confirm-title" className="ib-modal-title">
               {title}
             </h2>

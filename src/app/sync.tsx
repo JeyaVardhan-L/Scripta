@@ -110,12 +110,13 @@ export default function SyncScreen() {
                 ]}
               />
               <Text style={[styles.statusTitle, { color: p.ink }]}>
-                {sync.phase.toUpperCase()} · {sync.repoLabel}
+                {sync.phase.charAt(0).toUpperCase() + sync.phase.slice(1)}
               </Text>
+              <Text style={[styles.repoText, { color: p.muted }]}>{sync.repoLabel}</Text>
             </View>
             {sync.lastSyncAt ? (
-              <Text style={[styles.monoText, { color: p.muted, marginTop: 4 }]}>
-                LAST SYNC {formatDateTime(sync.lastSyncAt)}
+              <Text style={[styles.syncTimeLabel, { color: p.muted, marginTop: 4 }]}>
+                Last sync <Text style={styles.monoText}>{formatDateTime(sync.lastSyncAt)}</Text>
               </Text>
             ) : null}
             {sync.lastError ? (
@@ -154,7 +155,7 @@ export default function SyncScreen() {
                 />
               </View>
               <Text style={[styles.qrCaption, { color: p.muted }]}>
-                Scan with your PC&apos;s camera or open the link on your PC once — that browser stays paired
+                Scan with your PC&apos;s camera or open the link on your PC once. That browser stays paired.
               </Text>
               <View style={styles.btnRow}>
                 <Button
@@ -184,7 +185,7 @@ export default function SyncScreen() {
           <Label>Setup steps</Label>
           <View style={styles.steps}>
             <Text style={[styles.stepText, { color: p.ink }]}>
-              1. Create a PRIVATE empty repo named {repoName.trim() || 'idea_bucket_data'} on GitHub.
+              1. Create a private empty repo named {repoName.trim() || 'idea_bucket_data'} on GitHub.
             </Text>
             <Text style={[styles.stepText, { color: p.ink }]}>
               2. Create the token (fine-grained, only that repo, Contents read and write).
@@ -265,12 +266,19 @@ const styles = StyleSheet.create({
   dot: {
     width: 8,
     height: 8,
-    borderRadius: 4,
+    borderRadius: RADIUS.xs,
   },
   statusTitle: {
-    fontFamily: FONTS.monoBold,
-    fontSize: 12,
-    letterSpacing: 0.8,
+    fontFamily: FONTS.semibold,
+    fontSize: 13,
+  },
+  repoText: {
+    fontFamily: FONTS.regular,
+    fontSize: 13,
+  },
+  syncTimeLabel: {
+    fontFamily: FONTS.regular,
+    fontSize: 13,
   },
   monoText: {
     fontFamily: FONTS.mono,

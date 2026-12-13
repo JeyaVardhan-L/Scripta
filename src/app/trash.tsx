@@ -30,8 +30,8 @@ const TrashRow = React.memo(function TrashRow({ item }: { item: Item }) {
         <Text style={[styles.text, { color: p.ink }]} numberOfLines={3}>
           {item.text}
         </Text>
-        <Text style={[styles.meta, { color: p.faint }]}>
-          DELETED {formatDateTime(item.deleted_at ?? item.updated_at)}
+        <Text style={[styles.metaLabel, { color: p.faint }]}>
+          Deleted <Text style={styles.meta}>{formatDateTime(item.deleted_at ?? item.updated_at)}</Text>
         </Text>
       </View>
       <Button label="Restore" variant="line" size="sm" onPress={handleRestore} />
@@ -72,7 +72,7 @@ export default function TrashScreen() {
     <View style={[styles.screen, { backgroundColor: p.bg }]}>
       <View style={[styles.bar, { borderBottomColor: p.line }]}>
         <Text style={[styles.countText, { color: p.muted }]}>
-          {items.length} {items.length === 1 ? 'ITEM' : 'ITEMS'} IN TRASH
+          <Text style={styles.countNum}>{items.length}</Text> {items.length === 1 ? 'item' : 'items'} in trash
         </Text>
         <Button
           label="Empty trash"
@@ -109,9 +109,11 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   countText: {
+    fontFamily: FONTS.medium,
+    fontSize: 13,
+  },
+  countNum: {
     fontFamily: FONTS.monoBold,
-    fontSize: 11,
-    letterSpacing: 1.0,
   },
   row: {
     flexDirection: 'row',
@@ -139,8 +141,12 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 20,
   },
+  metaLabel: {
+    fontFamily: FONTS.regular,
+    fontSize: 13,
+  },
   meta: {
     fontFamily: FONTS.mono,
-    fontSize: 10,
+    fontSize: 11,
   },
 });

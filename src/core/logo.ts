@@ -1,45 +1,67 @@
 /**
- * The Idea Bucket mark: a bucket built from stacked signal segments (red at the bottom, rising
- * through the spectrum), a thin handle, and a red "drop" (a new thought) falling in.
- * Geometry is defined once here (viewBox 0 0 1024 1024) and rendered by the app (react-native-svg),
- * the website and the icon generator (scripts/make-icons.ts).
+ * The app mark: one solid, faceted owl, front on and symmetric. Hexagon eyes and two chevron
+ * feather cuts are holes (even-odd fill), and a red diamond beak is the only accent.
+ * It does not depend on the app's name. Geometry is defined once here (viewBox 0 0 1024 1024) and
+ * rendered by the app (react-native-svg), the website and the icon generator (scripts/make-icons.ts).
  */
-export type LogoShape =
-  | { kind: 'rect'; x: number; y: number; w: number; h: number; r: number; fill: string }
-  | { kind: 'path'; d: string; stroke: string; width: number }
-  | { kind: 'circle'; cx: number; cy: number; r: number; fill: string };
-
-const BAR_COLORS = ['#ff4b4b', '#ffa828', '#ffe22a', '#8dff55', '#26f2d5', '#4d9cff'];
+export type LogoShape = { kind: 'path'; d: string; fill: string };
 
 export interface LogoOptions {
-  /** single colour (Android monochrome icon, favicons on busy backgrounds) */
+  /** one colour for everything, the beak included (Android monochrome icon) */
   mono?: string;
-  /** handle colour, default chalk */
+  /** colour of the owl, default chalk */
   ink?: string;
+  /** colour of the beak, default the red tally */
+  accent?: string;
 }
+
+type Pt = readonly [number, number];
+const ring = (p: readonly Pt[]) => 'M' + p.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(' L') + ' Z';
+const mirror = (p: readonly Pt[]): Pt[] => p.map(([x, y]) => [1024 - x, y] as const);
+/** left half from the top centre down to the bottom centre; returns the closed outline */
+const symmetric = (left: readonly Pt[]): Pt[] => [...left, ...mirror(left).reverse().slice(1, -1)];
+const hexagon = (cx: number, cy: number, r: number): Pt[] =>
+  Array.from({ length: 6 }, (_, k) => {
+    const a = (Math.PI / 3) * k;
+    return [cx + r * Math.cos(a), cy + r * Math.sin(a)] as const;
+  });
+const diamond = (cx: number, cy: number, hw: number, hh: number): Pt[] => [
+  [cx, cy - hh],
+  [cx + hw, cy],
+  [cx, cy + hh],
+  [cx - hw, cy],
+];
 
 export function logoShapes(o: LogoOptions = {}): LogoShape[] {
   const ink = o.mono ?? o.ink ?? '#f6f4f2';
-  const top = 430;
-  const bottom = 830;
-  const topHalf = 300;
-  const bottomHalf = 200;
-  const n = BAR_COLORS.length;
-  const gap = 16;
-  const h = (bottom - top - gap * (n - 1)) / n;
-  const shapes: LogoShape[] = [];
-  // handle
-  shapes.push({ kind: 'path', d: `M ${512 - topHalf + 40} ${top + 6} C ${512 - topHalf + 40} 170, ${512 + topHalf - 40} 170, ${512 + topHalf - 40} ${top + 6}`, stroke: ink, width: 26 });
-  for (let i = 0; i < n; i++) {
-    const y = bottom - (i + 1) * h - i * gap;
-    const mid = y + h / 2;
-    const t = (bottom - mid) / (bottom - top);
-    const half = bottomHalf + (topHalf - bottomHalf) * t;
-    shapes.push({ kind: 'rect', x: 512 - half, y, w: half * 2, h, r: 14, fill: o.mono ?? BAR_COLORS[i]! });
-  }
-  // the drop
-  shapes.push({ kind: 'circle', cx: 512, cy: 318, r: 46, fill: o.mono ?? '#ff4b4b' });
-  return shapes;
+  const accent = o.mono ?? o.accent ?? '#ff4b4b';
+  const body = symmetric([
+    [512, 340],
+    [282, 214],
+    [304, 396],
+    [214, 520],
+    [236, 700],
+    [362, 846],
+    [512, 914],
+  ]);
+  const eyeL = hexagon(406, 494, 76);
+  const eyeR = mirror(eyeL);
+  // chevron feather cuts across the chest
+  const chevron = (y: number, x0: number, depth: number, t: number): Pt[] => [
+    [x0, y],
+    [512, y + depth],
+    [1024 - x0, y],
+    [1024 - x0, y + t],
+    [512, y + depth + t],
+    [x0, y + t],
+  ];
+  const cut1 = chevron(668, 292, 70, 24);
+  const cut2 = chevron(756, 344, 56, 22);
+  return [
+    { kind: 'path', d: [body, eyeL, eyeR, cut1, cut2].map(ring).join(' '), fill: ink },
+    { kind: 'path', d: ring(diamond(406, 500, 24, 24)) + ' ' + ring(diamond(618, 500, 24, 24)), fill: ink },
+    { kind: 'path', d: ring(diamond(512, 566, 34, 64)), fill: accent },
+  ];
 }
 
 export function logoSvg(o: LogoOptions & { background?: string; size?: number; scale?: number } = {}): string {
@@ -47,13 +69,7 @@ export function logoSvg(o: LogoOptions & { background?: string; size?: number; s
   const s = o.scale ?? 1;
   const tx = (1024 - 1024 * s) / 2;
   const body = logoShapes(o)
-    .map((sh) =>
-      sh.kind === 'rect'
-        ? `<rect x="${sh.x.toFixed(1)}" y="${sh.y.toFixed(1)}" width="${sh.w.toFixed(1)}" height="${sh.h.toFixed(1)}" rx="${sh.r}" fill="${sh.fill}"/>`
-        : sh.kind === 'circle'
-          ? `<circle cx="${sh.cx}" cy="${sh.cy}" r="${sh.r}" fill="${sh.fill}"/>`
-          : `<path d="${sh.d}" fill="none" stroke="${sh.stroke}" stroke-width="${sh.width}" stroke-linecap="round"/>`,
-    )
+    .map((sh) => `<path d="${sh.d}" fill="${sh.fill}" fill-rule="evenodd"/>`)
     .join('');
   const bg = o.background ? `<rect width="1024" height="1024" fill="${o.background}"/>` : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 1024 1024">${bg}<g transform="translate(${tx} ${tx}) scale(${s})">${body}</g></svg>`;

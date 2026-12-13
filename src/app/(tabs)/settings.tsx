@@ -122,7 +122,7 @@ export default function SettingsScreen() {
     try {
       const key = keyInput.trim() || (await getApiKey());
       const reply = await testConnection({ baseUrl: baseUrl.trim(), model: model.trim(), apiKey: key });
-      setTest({ busy: false, msg: `Connected ✓ (model replied “${reply}”)`, ok: true });
+      setTest({ busy: false, msg: `Connected (model replied “${reply}”)`, ok: true });
     } catch (e) {
       setTest({ busy: false, msg: (e as Error).message, ok: false });
     }
@@ -131,7 +131,7 @@ export default function SettingsScreen() {
   const previewFromText = async (raw: string | null) => {
     if (raw === null) return;
     if (!raw.trim()) {
-      setResortMsg({ ok: false, text: 'Nothing to import — clipboard or file was empty.' });
+      setResortMsg({ ok: false, text: 'Clipboard or file was empty.' });
       return;
     }
     setResortBusy(true);
@@ -154,8 +154,8 @@ export default function SettingsScreen() {
       : sync.phase === 'syncing'
         ? `Syncing ${sync.repoLabel}…`
         : sync.phase === 'offline'
-          ? `Offline · ${sync.repoLabel}`
-          : `${sync.repoLabel}${sync.lastSyncAt ? ` · last synced ${formatDateTime(sync.lastSyncAt)}` : ' · ready'}`;
+          ? `Offline (${sync.repoLabel})`
+          : `${sync.repoLabel}${sync.lastSyncAt ? `, last synced ${formatDateTime(sync.lastSyncAt)}` : ', ready'}`;
 
   const inputStyle = [styles.input, { color: p.ink, borderBottomColor: p.lineStrong }];
 
@@ -194,8 +194,8 @@ export default function SettingsScreen() {
       <Panel>
         <View style={styles.panelRowBetween}>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.monoText, { color: p.ink }]}>
-              CURRENT v{upd.current} ({upd.currentCode})
+            <Text style={[styles.smallText, { color: p.ink }]}>
+              Current <Text style={styles.monoText}>v{upd.current} ({upd.currentCode})</Text>
             </Text>
             {upd.phase === 'none' ? (
               <Text style={[styles.smallText, { color: p.ok, marginTop: 4 }]}>Up to date</Text>
@@ -217,7 +217,7 @@ export default function SettingsScreen() {
         {(upd.phase === 'available' || upd.phase === 'downloading' || upd.phase === 'installing') && upd.latest ? (
           <View style={[styles.updateBox, { borderTopColor: p.line }]}>
             <Text style={[styles.monoBoldText, { color: p.ok }]}>
-              v{upd.latest.version} · {formatUpdateBytes(upd.latest.sizeBytes)}
+              v{upd.latest.version} ({formatUpdateBytes(upd.latest.sizeBytes)})
             </Text>
             {upd.latest.notes.trim() ? (
               <Text style={[styles.smallText, { color: p.muted, marginTop: 4 }]} numberOfLines={4}>
@@ -428,9 +428,15 @@ export default function SettingsScreen() {
 
         {resortPlan ? (
           <View style={[styles.previewBox, { borderColor: p.lineStrong, backgroundColor: p.panelHi }]}>
-            <Text style={[styles.monoBoldText, { color: p.ink }]}>
-              PREVIEW · {resortPlan.items.length} NEW · {resortPlan.trashIds.length} TO TRASH
-            </Text>
+            <View style={styles.previewStatsRow}>
+              <Text style={[styles.previewStatsTitle, { color: p.ink }]}>Preview</Text>
+              <Text style={[styles.smallText, { color: p.ok }]}>
+                <Text style={styles.monoText}>{resortPlan.items.length}</Text> new
+              </Text>
+              <Text style={[styles.smallText, { color: p.warn }]}>
+                <Text style={styles.monoText}>{resortPlan.trashIds.length}</Text> to trash
+              </Text>
+            </View>
             {resortPlan.warnings.map((w, i) => (
               <Text key={i} style={[styles.smallText, { color: p.warn, marginTop: 4 }]}>
                 • {w}
@@ -446,8 +452,8 @@ export default function SettingsScreen() {
                 </View>
               ))}
               {resortPlan.items.length > 5 ? (
-                <Text style={[styles.monoText, { color: p.faint, marginTop: 6 }]}>
-                  +{resortPlan.items.length - 5} MORE
+                <Text style={[styles.smallText, { color: p.faint, marginTop: 6 }]}>
+                  <Text style={styles.monoText}>+{resortPlan.items.length - 5}</Text> more
                 </Text>
               ) : null}
             </View>
@@ -493,7 +499,7 @@ export default function SettingsScreen() {
       <Label style={styles.sectionLabel}>Speech model (on device)</Label>
       <Panel>
         <Text style={[styles.hintText, { color: p.muted }]}>
-          Speech is transcribed on your phone by Whisper. Downloaded once from Hugging Face — Wi-Fi recommended.
+          Speech is transcribed on your phone by Whisper. Downloaded once from Hugging Face (Wi-Fi recommended).
         </Text>
         {(Object.keys(WHISPER_MODELS) as WhisperModelId[]).map((id, idx, arr) => {
           const have = isModelDownloaded(id);
@@ -521,12 +527,16 @@ export default function SettingsScreen() {
                 />
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.bodyText, { color: p.ink }]}>{WHISPER_MODELS[id].label}</Text>
-                  <Text style={[styles.monoText, { color: have ? p.ok : p.faint, marginTop: 2 }]}>
-                    {downloading
-                      ? `DOWNLOADING ${Math.round(dl.progress * 100)}%`
-                      : have
-                        ? 'DOWNLOADED'
-                        : 'NOT DOWNLOADED'}
+                  <Text style={[styles.smallText, { color: have ? p.ok : p.faint, marginTop: 2 }]}>
+                    {downloading ? (
+                      <>
+                        Downloading <Text style={styles.monoText}>{Math.round(dl.progress * 100)}%</Text>
+                      </>
+                    ) : have ? (
+                      'Downloaded'
+                    ) : (
+                      'Not downloaded'
+                    )}
                   </Text>
                   {downloading ? (
                     <View style={[styles.progressTrack, { backgroundColor: p.panelHi }]}>
@@ -745,9 +755,8 @@ export default function SettingsScreen() {
 
 const styles = StyleSheet.create({
   pageTitle: {
-    fontFamily: FONTS.bold,
-    fontSize: 28,
-    letterSpacing: -0.6,
+    fontFamily: FONTS.display,
+    fontSize: 30,
     marginBottom: SPACE[2],
   },
   sectionLabel: {
@@ -782,12 +791,21 @@ const styles = StyleSheet.create({
   },
   monoText: {
     fontFamily: FONTS.mono,
-    fontSize: 11,
+    fontSize: 12,
   },
   monoBoldText: {
     fontFamily: FONTS.monoBold,
-    fontSize: 11,
-    letterSpacing: 0.8,
+    fontSize: 12,
+  },
+  previewStatsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: SPACE[3],
+  },
+  previewStatsTitle: {
+    fontFamily: FONTS.semibold,
+    fontSize: 13,
   },
   presetScroll: {
     marginBottom: SPACE[2],

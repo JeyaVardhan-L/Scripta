@@ -182,7 +182,7 @@ const GraphNodeView = React.memo(function GraphNodeView({
           fill={labelColor}
           opacity={opacity}
           fontSize={10}
-          fontFamily={node.kind === 'person' ? FONTS.monoBold : FONTS.medium}
+          fontFamily={node.kind === 'person' ? FONTS.semibold : FONTS.medium}
           textAnchor="middle"
         >
           {node.kind === 'person' ? `@${shortLabel(node.label, 16)}` : shortLabel(node.label, 22)}

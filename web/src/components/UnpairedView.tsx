@@ -2,7 +2,7 @@ import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { pair } from '../data/store';
 import type { ThemeMode } from '../lib/theme';
-import { Logo, StripeAccent } from './Logo';
+import { Logo } from './Logo';
 
 interface UnpairedViewProps {
   storeError: string | null;
@@ -14,16 +14,16 @@ const STEPS = [
   {
     num: '01',
     title: 'Set up sync on the phone',
-    detail: 'Open Idea Bucket on your phone and connect your encrypted GitHub vault in Settings → Sync.',
+    detail: 'Open Idea Bucket on your phone and connect your encrypted GitHub vault in Settings, then Sync.',
   },
   {
     num: '02',
     title: 'Copy the pairing link once',
-    detail: 'Tap Settings → Sync → Copy link and send or paste it to this computer.',
+    detail: 'In Settings, then Sync, tap Copy link and send or paste it to this computer.',
   },
   {
     num: '03',
-    title: 'Always in sync, end-to-end encrypted',
+    title: 'Stays in sync',
     detail: 'This browser stays paired in local storage and pulls or pushes changes whenever it is online.',
   },
 ] as const;
@@ -65,8 +65,8 @@ export function UnpairedView({ storeError, theme, onToggleTheme }: UnpairedViewP
     <div className="ib-unpaired-shell">
       <header className="ib-unpaired-header">
         <div className="ib-unpaired-brand">
-          <span className="ib-tally-dot" aria-hidden="true" />
-          <span className="label">SIGNAL VAULT · CLIENT EDITION</span>
+          <Logo size={24} />
+          <span className="ib-wordmark">Idea Bucket</span>
         </div>
         <button
           type="button"
@@ -97,10 +97,9 @@ export function UnpairedView({ storeError, theme, onToggleTheme }: UnpairedViewP
         >
           <div className="ib-hero-mark">
             <Logo size={72} />
-            <StripeAccent />
           </div>
 
-          <h1 className="ib-masthead-giant">IDEA BUCKET</h1>
+          <h1 className="ib-masthead-giant">Idea Bucket</h1>
 
           <p className="ib-hero-lead">
             Your voice notes from the phone, sorted, searchable and connected. End-to-end encrypted.
@@ -108,7 +107,7 @@ export function UnpairedView({ storeError, theme, onToggleTheme }: UnpairedViewP
 
           <form className="ib-pair-box" onSubmit={handleSubmit} noValidate>
             <label htmlFor="ib-pair-input" className="label ib-pair-label">
-              PAIR THIS BROWSER
+              Pair this browser
             </label>
             <div className="ib-pair-row">
               <textarea
@@ -120,7 +119,7 @@ export function UnpairedView({ storeError, theme, onToggleTheme }: UnpairedViewP
                   if (localError) setLocalError(null);
                 }}
                 onKeyDown={handleKeyDown}
-                placeholder="Paste the pairing link from the app (Settings → Sync → Copy link)"
+                placeholder="Paste the pairing link from the app (Settings, Sync, Copy link)"
                 className="ib-pair-input mono"
                 spellCheck={false}
                 autoComplete="off"
@@ -137,8 +136,8 @@ export function UnpairedView({ storeError, theme, onToggleTheme }: UnpairedViewP
                 <span>{displayedError}</span>
               </div>
             )}
-            <p id="ib-pair-note" className="ib-pair-security mono">
-              Zero-knowledge fragment: the 32-byte encryption key stays inside the <code>#pair=…</code> URL fragment and never leaves your devices.
+            <p id="ib-pair-note" className="ib-pair-security">
+              The encryption key is in the part of the link after <code>#</code>, which browsers never send to a server.
             </p>
           </form>
         </motion.section>

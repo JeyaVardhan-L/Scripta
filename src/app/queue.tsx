@@ -11,11 +11,11 @@ import { useQuery } from '../ui/hooks';
 import { FONTS, SPACE, usePalette } from '../ui/theme';
 
 const STATUS_LABEL: Record<Capture['status'], string> = {
-  recording: 'RECORDING',
-  recorded: 'WAITING TO TRANSCRIBE',
-  transcribed: 'WAITING FOR AI',
-  processed: 'PROCESSED',
-  failed: 'FAILED',
+  recording: 'Recording',
+  recorded: 'Waiting to transcribe',
+  transcribed: 'Waiting for AI',
+  processed: 'Processed',
+  failed: 'Failed',
 };
 
 const QueueRow = React.memo(function QueueRow({ capture: c }: { capture: Capture }) {
@@ -45,8 +45,8 @@ const QueueRow = React.memo(function QueueRow({ capture: c }: { capture: Capture
         ) : null}
 
         {c.next_attempt_at && c.status !== 'failed' ? (
-          <Text style={[styles.monoTime, { color: p.faint, marginTop: 4 }]}>
-            NEXT TRY {formatTime(c.next_attempt_at)}
+          <Text style={[styles.nextTryText, { color: p.faint, marginTop: 4 }]}>
+            Next try <Text style={styles.monoTime}>{formatTime(c.next_attempt_at)}</Text>
           </Text>
         ) : null}
 
@@ -150,9 +150,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   statusText: {
-    fontFamily: FONTS.monoBold,
-    fontSize: 11,
-    letterSpacing: 0.8,
+    fontFamily: FONTS.semibold,
+    fontSize: 13,
+  },
+  nextTryText: {
+    fontFamily: FONTS.regular,
+    fontSize: 13,
   },
   monoTime: {
     fontFamily: FONTS.mono,

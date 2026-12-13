@@ -110,14 +110,16 @@ export default function ItemDetail() {
       contentContainerStyle={{ paddingBottom: insets.bottom + SPACE[12] }}
       keyboardShouldPersistTaps="handled"
     >
-      <Stack.Screen options={{ title: TYPE_META[item.type].label.toUpperCase() }} />
+      <Stack.Screen options={{ title: TYPE_META[item.type].label }} />
 
       <View style={styles.sectionPad}>
         <View style={styles.topMetaRow}>
           <View style={styles.metaBadge}>
             <TypeIcon type={item.type} size={16} />
+            {item.count > 1 ? (
+              <Text style={[styles.monoText, { color: p.muted }]}>×{item.count}</Text>
+            ) : null}
             <Text style={[styles.monoText, { color: p.muted }]}>
-              {item.count > 1 ? `×${item.count} · ` : ''}
               {formatDateTime(item.last_seen_at)}
             </Text>
           </View>
@@ -159,7 +161,7 @@ export default function ItemDetail() {
             <TextInput
               value={person}
               onChangeText={setPerson}
-              placeholder="—"
+              placeholder="None"
               placeholderTextColor={p.faint}
               style={[styles.lineInput, { color: p.ink, borderBottomColor: p.lineStrong }]}
             />
@@ -169,7 +171,7 @@ export default function ItemDetail() {
             <TextInput
               value={due}
               onChangeText={setDue}
-              placeholder="—"
+              placeholder="YYYY-MM-DD"
               placeholderTextColor={p.faint}
               autoCapitalize="none"
               autoCorrect={false}
@@ -223,8 +225,8 @@ export default function ItemDetail() {
                     size={13}
                     color={p.muted}
                   />
-                  <Text style={[styles.monoText, { color: p.muted }]}>
-                    {expanded ? 'HIDE FULL TRANSCRIPT' : 'FULL TRANSCRIPT'}
+                  <Text style={[styles.toggleLabel, { color: p.muted }]}>
+                    {expanded ? 'Hide full transcript' : 'Full transcript'}
                   </Text>
                 </Pressable>
               ) : null}
@@ -338,6 +340,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
     marginTop: SPACE[2],
+  },
+  toggleLabel: {
+    fontFamily: FONTS.medium,
+    fontSize: 13,
   },
   fullTranscript: {
     fontFamily: FONTS.regular,

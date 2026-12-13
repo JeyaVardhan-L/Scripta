@@ -24,7 +24,7 @@ png(logoSvg({ background: CARBON, scale: 0.92 }), 48, 'assets/favicon.png');
 png(
   `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="240" viewBox="0 0 720 240"><rect width="720" height="240" rx="48" fill="${CARBON}"/>` +
     `<svg x="40" y="40" width="160" height="160" viewBox="0 0 1024 1024">${logoSvg({ scale: 1 }).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg>` +
-    `<rect x="236" y="82" width="440" height="76" rx="38" fill="#ff4b4b"/><text x="456" y="132" text-anchor="middle" font-family="monospace" font-weight="700" font-size="34" fill="#fff">● RECORD THOUGHT</text></svg>`,
+    `<rect x="236" y="82" width="440" height="76" rx="38" fill="#ff4b4b"/><text x="456" y="132" text-anchor="middle" font-family="sans-serif" font-weight="600" font-size="34" fill="#fff">Record a thought</text></svg>`,
   720,
   'assets/widget-preview.png',
 );
