@@ -33,7 +33,12 @@ png(
 // website
 mkdirSync('web/public', { recursive: true });
 writeFileSync('web/public/logo.svg', logoSvg({ scale: 1 }));
-writeFileSync('web/public/favicon.svg', logoSvg({ background: PAPER, scale: 0.86, size: 64 }));
+// tab icon: the mark fills the tile so it reads at 16 px; the paper tile keeps it visible on dark tab bars.
+// The file name carries a version because browsers cache tab icons by address.
+const tab = logoSvg({ scale: 1.4, size: 64 }).replace('<g ', `<rect width="1024" height="1024" rx="192" fill="${PAPER}"/><g `);
+writeFileSync('web/public/favicon-2.svg', tab);
+png(tab, 32, 'web/public/favicon-32.png');
+png(tab, 180, 'web/public/apple-touch-icon.png');
 png(logoSvg({ background: PAPER, scale: 0.8 }), 512, 'web/public/icon-512.png');
 png(logoSvg({ background: PAPER, scale: 0.8 }), 192, 'web/public/icon-192.png');
 console.log('done');

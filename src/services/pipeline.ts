@@ -1,6 +1,6 @@
 import * as Network from 'expo-network';
 import { todayForPrompt } from '../core/dates';
-import { extractItems, LlmError } from '../core/llmClient';
+import { extractWithFallback, LlmError, type LlmConfig } from '../core/llmClient';
 import { fallbackItemsForEmptyResult, planMerge } from '../core/merge';
 import { aliasCandidates, buildUserMessage } from '../core/prompt';
 import { nextStep, retryTransition, transition, type StepResult } from '../core/queue';
@@ -9,7 +9,7 @@ import type { Capture } from '../core/types';
 import { getDb, notifyChange } from '../db/database';
 import * as repo from '../db/repo';
 import { fileExists } from './files';
-import { getApiKey, getSettings } from './settingsService';
+import { getApiKey, getFallbackApiKey, getSettings } from './settingsService';
 import { BadAudioError, ModelMissingError, transcribe } from './whisper';
 
 let running: Promise<void> | null = null;
@@ -138,7 +138,9 @@ async function doExtract(c: Capture): Promise<StepResult | null> {
   const aliased = aliasCandidates(candidates.map(({ id, type, text }) => ({ id, type, text })));
   const message = buildUserMessage(todayForPrompt(new Date(now)), transcript, aliased);
   try {
-    const out = await extractItems({ baseUrl: settings.baseUrl, apiKey, model: settings.model }, message);
+    const fbKey = settings.fallbackBaseUrl && settings.fallbackModel ? await getFallbackApiKey() : '';
+    const fallback: LlmConfig | null = fbKey ? { baseUrl: settings.fallbackBaseUrl, apiKey: fbKey, model: settings.fallbackModel } : null;
+    const out = await extractWithFallback({ baseUrl: settings.baseUrl, apiKey, model: settings.model }, fallback, message);
     const llmItems = out.result.items.length ? out.result.items : fallbackItemsForEmptyResult(transcript);
     const ops = planMerge(llmItems, {
       captureId: c.id,
@@ -166,6 +168,19 @@ export async function retryAll(): Promise<void> {
     const t = retryTransition(c);
     if (t) await repo.updateCapture(c.id, { ...t, error: c.status === 'failed' ? null : c.error });
   }
+  notifyChange();
+  await kick();
+}
+
+/**
+ * "Sort this recording again": items that came only from this recording go to the trash
+ * (restorable), its links to shared items are removed, and the AI reads the transcript again.
+ */
+export async function resortCapture(id: string): Promise<void> {
+  const c = await repo.getCapture(id);
+  if (!c || !(c.transcript ?? '').trim()) return;
+  await repo.detachCaptureItems(id);
+  await repo.updateCapture(id, { status: 'transcribed', error: null, attempts: 0, next_attempt_at: null });
   notifyChange();
   await kick();
 }

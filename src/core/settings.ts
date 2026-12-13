@@ -6,13 +6,17 @@ export const DEFAULT_MODEL = 'nvidia/nemotron-3-ultra-550b-a55b';
 export const WHISPER_MODELS = {
   'base.en': { file: 'ggml-base.en.bin', sizeMb: 142, label: 'base.en (better, ~142 MB)' },
   'tiny.en': { file: 'ggml-tiny.en.bin', sizeMb: 75, label: 'tiny.en (faster, ~75 MB)' },
+  base: { file: 'ggml-base.bin', sizeMb: 142, label: 'base (any language, ~142 MB)' },
 } as const;
 export type WhisperModelId = keyof typeof WHISPER_MODELS;
 
 export const settingsSchema = z.object({
   baseUrl: z.string().trim().min(1).catch(DEFAULT_BASE_URL),
   model: z.string().trim().min(1).catch(DEFAULT_MODEL),
-  whisperModel: z.enum(['base.en', 'tiny.en']).catch('base.en'),
+  whisperModel: z.enum(['base.en', 'tiny.en', 'base']).catch('base.en'),
+  /** Backup AI provider, used when the main one is down or rate-limited. Empty base URL = off. */
+  fallbackBaseUrl: z.string().trim().catch(''),
+  fallbackModel: z.string().trim().catch(''),
   audioRetentionDays: z.coerce.number().int().min(0).max(3650).catch(7),
   digestEnabled: z.boolean().catch(true),
   digestHour: z.coerce.number().int().min(0).max(23).catch(21),
@@ -50,6 +54,11 @@ export async function saveSettings(store: KeyValueStore, patch: Partial<Settings
   const next = settingsSchema.parse({ ...current, ...patch });
   await store.set(SETTINGS_KEY, JSON.stringify(next));
   return next;
+}
+
+/** English-only models are faster and more accurate for English; `base` detects the language. */
+export function whisperLanguage(id: WhisperModelId): string {
+  return id.endsWith('.en') ? 'en' : 'auto';
 }
 
 export function whisperModelUrl(id: WhisperModelId): string {

@@ -141,3 +141,32 @@ export async function testConnection(cfg: LlmConfig, fetchImpl: FetchLike = fetc
   );
   return reply.replace(/<think>[\s\S]*?<\/think>/gi, '').trim().slice(0, 40);
 }
+
+/** Errors where a different provider could still succeed: outages, rate limits, a retired model. */
+export function shouldFallBack(e: unknown): boolean {
+  if (!(e instanceof LlmError)) return false;
+  if (e.kind === 'transient') return true;
+  return e.status === 404 || e.status === 410;
+}
+
+/** Tries the main provider, then the backup one (if set) when the main one is unavailable. */
+export async function extractWithFallback(
+  primary: LlmConfig,
+  fallback: LlmConfig | null,
+  userMessage: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<ExtractOutcome & { usedFallback: boolean }> {
+  try {
+    return { ...(await extractItems(primary, userMessage, fetchImpl)), usedFallback: false };
+  } catch (e) {
+    if (!fallback || !shouldFallBack(e)) throw e;
+    try {
+      return { ...(await extractItems(fallback, userMessage, fetchImpl)), usedFallback: true };
+    } catch (e2) {
+      if (e2 instanceof LlmError) {
+        throw new LlmError(`${(e as Error).message}. Backup provider: ${e2.message}`, e2.kind === 'transient' || (e as LlmError).kind === 'transient' ? 'transient' : e2.kind, e2.retryAfterMs, e2.status);
+      }
+      throw e;
+    }
+  }
+}

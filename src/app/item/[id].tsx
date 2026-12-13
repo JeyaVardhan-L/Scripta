@@ -9,6 +9,7 @@ import { buildGraph } from '../../core/graph';
 import { ITEM_TYPES, type Item } from '../../core/types';
 import { emptyState } from '../../core/vault';
 import * as repo from '../../db/repo';
+import { resortCapture } from '../../services/pipeline';
 import { Button, Chip, ItemRow, Label, SectionHeader, TypeIcon } from '../../ui/components';
 import { useQuery } from '../../ui/hooks';
 import { FONTS, RADIUS, SPACE, TYPE_META, usePalette, useTypeColor } from '../../ui/theme';
@@ -61,9 +62,7 @@ export default function ItemDetail() {
 
   const done = item.status === 'done';
   const dirty =
-    text.trim() !== item.text ||
-    (person.trim() || null) !== item.person ||
-    (due.trim() || null) !== item.due_date;
+    text.trim() !== item.text || (person.trim() || null) !== item.person || (due.trim() || null) !== item.due_date;
 
   const save = async () => {
     const d = due.trim();
@@ -104,6 +103,23 @@ export default function ItemDetail() {
     setExpandedSources((cur) => ({ ...cur, [idx]: !cur[idx] }));
   };
 
+  const confirmResortCapture = (captureId: string) => {
+    Alert.alert(
+      'Sort this recording again?',
+      'Items that came only from this recording go to the trash and the AI reads it again. Items shared with other recordings stay.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Sort again',
+          onPress: () => {
+            void resortCapture(captureId);
+            router.back();
+          },
+        },
+      ],
+    );
+  };
+
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: p.bg }}
@@ -118,12 +134,8 @@ export default function ItemDetail() {
         <View style={styles.topMetaRow}>
           <View style={styles.metaBadge}>
             <TypeIcon type={item.type} size={16} />
-            {item.count > 1 ? (
-              <Text style={[styles.monoText, { color: p.muted }]}>×{item.count}</Text>
-            ) : null}
-            <Text style={[styles.monoText, { color: p.muted }]}>
-              {formatDateTime(item.last_seen_at)}
-            </Text>
+            {item.count > 1 ? <Text style={[styles.monoText, { color: p.muted }]}>×{item.count}</Text> : null}
+            <Text style={[styles.monoText, { color: p.muted }]}>{formatDateTime(item.last_seen_at)}</Text>
           </View>
 
           <Button
@@ -177,27 +189,18 @@ export default function ItemDetail() {
               placeholderTextColor={p.faint}
               autoCapitalize="none"
               autoCorrect={false}
-              style={[styles.lineInput, styles.monoInput, { color: p.ink, backgroundColor: p.panel, borderColor: p.lineStrong }]}
+              style={[
+                styles.lineInput,
+                styles.monoInput,
+                { color: p.ink, backgroundColor: p.panel, borderColor: p.lineStrong },
+              ]}
             />
           </View>
         </View>
 
         <View style={styles.actionsRow}>
-          <Button
-            label="Move to trash"
-            variant="line"
-            size="sm"
-            danger
-            icon="trash-outline"
-            onPress={moveToTrash}
-          />
-          <Button
-            label="Save changes"
-            variant="tally"
-            size="sm"
-            disabled={!dirty}
-            onPress={() => void save()}
-          />
+          <Button label="Move to trash" variant="line" size="sm" danger icon="trash-outline" onPress={moveToTrash} />
+          <Button label="Save changes" variant="tally" size="sm" disabled={!dirty} onPress={() => void save()} />
         </View>
       </View>
 
@@ -206,6 +209,7 @@ export default function ItemDetail() {
         <Text style={[styles.emptySmall, { color: p.faint }]}>No source recorded.</Text>
       ) : (
         sources.map((s, i) => {
+          const hasTranscript = !!(s.transcript && s.transcript.trim());
           const hasFull = !!s.transcript && s.transcript.trim() !== s.excerpt.trim();
           const expanded = !!expandedSources[i];
           return (
@@ -214,23 +218,33 @@ export default function ItemDetail() {
                 {formatDateTime(s.capture_created_at ?? s.created_at)}
               </Text>
               <Text style={[styles.excerptText, { color: p.ink }]}>“{s.excerpt}”</Text>
-              {hasFull ? (
-                <Pressable
-                  onPress={() => toggleSource(i)}
-                  hitSlop={6}
-                  accessibilityRole="button"
-                  accessibilityLabel={expanded ? 'Hide full transcript' : 'Show full transcript'}
-                  style={styles.transcriptToggle}
-                >
-                  <Ionicons
-                    name={expanded ? 'chevron-up' : 'chevron-down'}
-                    size={13}
-                    color={p.muted}
-                  />
-                  <Text style={[styles.toggleLabel, { color: p.muted }]}>
-                    {expanded ? 'Hide full transcript' : 'Full transcript'}
-                  </Text>
-                </Pressable>
+              {hasFull || hasTranscript ? (
+                <View style={styles.sourceActions}>
+                  {hasFull ? (
+                    <Pressable
+                      onPress={() => toggleSource(i)}
+                      hitSlop={6}
+                      accessibilityRole="button"
+                      accessibilityLabel={expanded ? 'Hide full transcript' : 'Show full transcript'}
+                      style={styles.transcriptToggle}
+                    >
+                      <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={13} color={p.muted} />
+                      <Text style={[styles.toggleLabel, { color: p.muted }]}>
+                        {expanded ? 'Hide full transcript' : 'Full transcript'}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                  {hasTranscript ? (
+                    <Pressable
+                      onPress={() => confirmResortCapture(s.capture_id)}
+                      hitSlop={6}
+                      accessibilityRole="button"
+                      accessibilityLabel="Sort this recording again"
+                    >
+                      <Text style={[styles.toggleLabel, { color: p.muted }]}>Sort this recording again</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
               ) : null}
               {hasFull && expanded ? (
                 <Text style={[styles.fullTranscript, { color: p.muted, borderLeftColor: p.lineStrong }]}>
@@ -341,11 +355,18 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
   },
+  sourceActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACE[3],
+    marginTop: SPACE[2],
+  },
   transcriptToggle: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    marginTop: SPACE[2],
   },
   toggleLabel: {
     fontFamily: FONTS.medium,

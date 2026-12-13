@@ -5,7 +5,7 @@ import type { EdgeKind } from '@core/graph';
 import { ITEM_TYPES, type Item, type ItemType } from '@core/types';
 import type { VaultState } from '@core/vault';
 import { graphOf, relatedFor, sourcesFor, trashItem, updateItem } from '../data/store';
-import { isOverdue, TYPE_META } from '../lib/format';
+import { formatCaptureTime, isOverdue, TYPE_META } from '../lib/format';
 
 interface ItemDrawerProps {
   item: Item | null;
@@ -129,22 +129,22 @@ export function ItemDrawer({ item, state, onClose, onSelectItem, nowMs }: ItemDr
     };
   }, [itemId, handleClose]);
 
-  const sources = useMemo(
-    () => (item ? sourcesFor(state, item.id) : []),
-    [state, item],
-  );
+  const sources = useMemo(() => (item ? sourcesFor(state, item.id) : []), [state, item]);
 
-  const related = useMemo(
-    () => (item ? relatedFor(state, item.id) : []),
-    [state, item],
-  );
+  const related = useMemo(() => (item ? relatedFor(state, item.id) : []), [state, item]);
 
   const neighbours = useMemo(() => {
     if (!item) return [];
     const g = graphOf(state);
     const nodeById = new Map(g.nodes.map((n) => [n.id, n]));
     const relatedIds = new Set(related.map((r) => r.id));
-    const list: { id: string; label: string; kind: 'item' | 'person' | 'capture'; type: ItemType | null; edgeKind: EdgeKind }[] = [];
+    const list: {
+      id: string;
+      label: string;
+      kind: 'item' | 'person' | 'capture';
+      type: ItemType | null;
+      edgeKind: EdgeKind;
+    }[] = [];
     for (const e of g.edges) {
       const otherId = e.source === item.id ? e.target : e.target === item.id ? e.source : null;
       if (!otherId) continue;
@@ -197,11 +197,7 @@ export function ItemDrawer({ item, state, onClose, onSelectItem, nowMs }: ItemDr
             initial={reduced ? { opacity: 0 } : { x: '100%' }}
             animate={reduced ? { opacity: 1 } : { x: 0 }}
             exit={reduced ? { opacity: 0 } : { x: '100%' }}
-            transition={
-              reduced
-                ? { duration: 0.01 }
-                : { type: 'spring', stiffness: 320, damping: 32, mass: 0.9 }
-            }
+            transition={reduced ? { duration: 0.01 } : { type: 'spring', stiffness: 320, damping: 32, mass: 0.9 }}
           >
             <div className="ib-drawer-top">
               <div className="ib-drawer-top-left">
@@ -213,9 +209,7 @@ export function ItemDrawer({ item, state, onClose, onSelectItem, nowMs }: ItemDr
                   <span className="ib-status-dot" aria-hidden="true" />
                   <span>{item.status === 'done' ? 'Done' : 'Open'}</span>
                 </button>
-                {item.count > 1 && (
-                  <span className="ib-count-badge mono">×{item.count}</span>
-                )}
+                {item.count > 1 && <span className="ib-count-badge mono">×{item.count}</span>}
               </div>
 
               <div className="ib-drawer-top-right">
@@ -236,7 +230,15 @@ export function ItemDrawer({ item, state, onClose, onSelectItem, nowMs }: ItemDr
                   onClick={handleClose}
                   aria-label="Close drawer"
                 >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    aria-hidden="true"
+                  >
                     <path d="M18 6L6 18M6 6l12 12" />
                   </svg>
                 </button>
@@ -380,7 +382,7 @@ export function ItemDrawer({ item, state, onClose, onSelectItem, nowMs }: ItemDr
                       return (
                         <div key={key} className="ib-source-card">
                           <div className="ib-source-time mono">
-                            {src.capture ? formatDateTime(src.capture.created_at) : formatDateTime(src.created_at)}
+                            {formatCaptureTime(src.capture ? src.capture.created_at : src.created_at, nowMs)}
                           </div>
                           <blockquote className="ib-source-quote">“{src.excerpt}”</blockquote>
                           {fullTranscript && fullTranscript !== src.excerpt && (
@@ -393,9 +395,7 @@ export function ItemDrawer({ item, state, onClose, onSelectItem, nowMs }: ItemDr
                               >
                                 {isExpanded ? 'Hide full transcript' : 'Full transcript'}
                               </button>
-                              {isExpanded && (
-                                <p className="ib-source-full">{fullTranscript}</p>
-                              )}
+                              {isExpanded && <p className="ib-source-full">{fullTranscript}</p>}
                             </div>
                           )}
                         </div>
@@ -468,11 +468,7 @@ export function ItemDrawer({ item, state, onClose, onSelectItem, nowMs }: ItemDr
                             onSelectItem(nb.id);
                           }}
                         >
-                          <span
-                            className="ib-linked-dot"
-                            style={{ backgroundColor: color }}
-                            aria-hidden="true"
-                          />
+                          <span className="ib-linked-dot" style={{ backgroundColor: color }} aria-hidden="true" />
                           <span className="ib-linked-text">{nb.label}</span>
                           <span className="ib-linked-kind">{EDGE_LABELS[nb.edgeKind]}</span>
                         </button>
