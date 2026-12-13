@@ -1,0 +1,153 @@
+/* Idea Bucket "Signal" tokens: same values as src/core/design.ts */
+:root {
+  --bg: #121211;
+  --panel: #1b1a19;
+  --panel-hi: #242321;
+  --line: rgba(246, 244, 242, 0.12);
+  --line-strong: rgba(246, 244, 242, 0.24);
+  --scrim: rgba(0, 0, 0, 0.55);
+  --ink: #f6f4f2;
+  --muted: #a5a39e;
+  --faint: #70757c;
+  --tally: #ff4b4b;
+  --on-tally: #fff8f6;
+  --ok: #8dff55;
+  --warn: #ffa828;
+  --danger: #ff4b4b;
+  --t-task: #4d9cff;
+  --t-call: #8dff55;
+  --t-delegate: #ffa828;
+  --t-idea: #ffe22a;
+  --t-learn: #26f2d5;
+  --t-remember: #e962bf;
+  --s1: #ff4b4b;
+  --s2: #ff7d36;
+  --s3: #ffa828;
+  --s4: #ffe22a;
+  --s5: #8dff55;
+  --s6: #26f2d5;
+  --s7: #4d9cff;
+  --s8: #a369ff;
+  --sans: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --display: "Gloock", ui-serif, Georgia, serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --r-xs: 2px;
+  --r-sm: 4px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --stripe: 0 4px 0 -0px var(--s4), 0 8px 0 0 var(--s5), 0 12px 0 0 var(--s6);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f6f4f2;
+    --panel: #fdfcfa;
+    --panel-hi: #ecebe7;
+    --line: rgba(29, 28, 27, 0.12);
+    --line-strong: rgba(29, 28, 27, 0.24);
+    --scrim: rgba(0, 0, 0, 0.55);
+    --ink: #1d1c1b;
+    --muted: #55564f;
+    --faint: #7c8191;
+    --tally: #d4361e;
+    --on-tally: #fff8f6;
+    --ok: #1e9800;
+    --warn: #bc3f00;
+    --danger: #c8001b;
+    --t-task: #1369c7;
+    --t-call: #1e9800;
+    --t-delegate: #bc3f00;
+    --t-idea: #9a7c00;
+    --t-learn: #008b99;
+    --t-remember: #b0298b;
+    color-scheme: light;
+  }
+}
+
+:root[data-theme="light"] {
+  --bg: #f6f4f2;
+  --panel: #fdfcfa;
+  --panel-hi: #ecebe7;
+  --line: rgba(29, 28, 27, 0.12);
+  --line-strong: rgba(29, 28, 27, 0.24);
+  --scrim: rgba(0, 0, 0, 0.55);
+  --ink: #1d1c1b;
+  --muted: #55564f;
+  --faint: #7c8191;
+  --tally: #d4361e;
+  --on-tally: #fff8f6;
+  --ok: #1e9800;
+  --warn: #bc3f00;
+  --danger: #c8001b;
+  --t-task: #1369c7;
+  --t-call: #1e9800;
+  --t-delegate: #bc3f00;
+  --t-idea: #9a7c00;
+  --t-learn: #008b99;
+  --t-remember: #b0298b;
+  color-scheme: light;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  overflow-x: clip;
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.5 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.35s var(--ease), color 0.35s var(--ease);
+}
+
+button, input, textarea, select {
+  font: inherit;
+  color: inherit;
+}
+
+::selection {
+  background: var(--tally);
+  color: var(--on-tally);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.mono {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.label {
+  font: 600 13px/1.2 var(--sans);
+  color: var(--muted);
+}
+
+html.lenis, html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

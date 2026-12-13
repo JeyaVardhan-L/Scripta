@@ -2,7 +2,8 @@ name: Android release
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'v2-*']
+    paths-ignore: ['web/**', 'docs/**', '**.md']
   workflow_dispatch:
 
 concurrency:
@@ -99,7 +100,7 @@ jobs:
           # The APK must contain what the app relies on: whisper native lib, shortcut, widget, tile
           unzip -l "$APK" | grep -q "lib/arm64-v8a/librnwhisper" || { echo "whisper native library missing"; unzip -l "$APK" | grep "\.so" | head -40; exit 1; }
           "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$APK" > manifest.txt
-          for needle in android.app.shortcuts RecordWidget android.permission.RECORD_AUDIO; do
+          for needle in android.app.shortcuts RecordWidget android.permission.RECORD_AUDIO android.permission.REQUEST_INSTALL_PACKAGES; do
             grep -q "$needle" manifest.txt || { echo "manifest missing $needle"; exit 1; }
           done
           if [ -f plugins/withQuickSettingsTile.js ] && grep -q withQuickSettingsTile app.config.ts; then grep -q RecordTileService manifest.txt || { echo "manifest missing tile"; exit 1; }; fi
@@ -117,7 +118,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v${{ steps.ver.outputs.name }}"
-          gh release create "$TAG" "idea-bucket-${{ steps.ver.outputs.name }}.apk" \
+          PRE=""
+          # builds from feature branches are pre-releases: installable, but the in-app updater ignores them
+          if [ "$GITHUB_REF_NAME" != "main" ]; then PRE="--prerelease"; fi
+          gh release create "$TAG" "idea-bucket-${{ steps.ver.outputs.name }}.apk" $PRE \
             --target "$GITHUB_SHA" \
             --title "Idea Bucket ${{ steps.ver.outputs.name }}" \
             --notes "Phase $(tr -d '[:space:]' < PHASE) build from ${GITHUB_SHA::7}: $(git log -1 --pretty=%s). Install the APK on Android (allow installing unknown apps)."

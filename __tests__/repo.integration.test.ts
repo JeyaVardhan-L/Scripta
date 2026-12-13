@@ -35,7 +35,7 @@ async function run(captureId: string, transcript: string, items: LlmItem[], now:
 describe('repository + merge (SQLite)', () => {
   it('migrates, inserts, merges duplicates, links related, keeps every excerpt', async () => {
     const db = await getDb();
-    expect((await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version'))!.user_version).toBe(1);
+    expect((await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version'))!.user_version).toBe(2);
 
     await repo.insertCapture(cap('c1', 'call mum about sunday lunch'));
     await run('c1', 'call mum about sunday lunch', [li('Call Mum about Sunday lunch', 'new', null, 'call mum about sunday lunch')], 2000);
@@ -66,7 +66,7 @@ describe('repository + merge (SQLite)', () => {
     await repo.updateItem(mumId, { status: 'done' });
     expect((await repo.openItems()).map((i) => i.id)).not.toContain(mumId);
     await repo.deleteItem(mumId);
-    expect(await repo.getItem(mumId)).toBeNull();
+    expect((await repo.getItem(mumId))!.deleted_at).toBeGreaterThan(0); // moved to the trash
     expect(await repo.linkedItems(items.find((i) => i.id !== mumId)!.id)).toEqual([]);
     expect((await repo.allCaptures()).length).toBe(3);
     expect(await repo.queueCounts()).toEqual({ pending: 0, failed: 0 });
@@ -96,5 +96,46 @@ describe('repository + merge (SQLite)', () => {
     expect((await repo.listItems()).length).toBe(before + 1);
     expect((await repo.getItem(existing.id))!.text).not.toBe('SHOULD NOT OVERWRITE');
     expect((await repo.sourcesForItem(existing.id)).map((s) => s.excerpt)).not.toContain('dup');
+  });
+
+  it('trash, empty trash with tombstones, vault round-trip and re-sort apply', async () => {
+    await repo.emptyTrash();
+    const items = await repo.listItems();
+    const victim = items[0]!;
+    await repo.deleteItem(victim.id);
+    expect((await repo.listItems()).map((i) => i.id)).not.toContain(victim.id);
+    expect((await repo.listTrash()).map((i) => i.id)).toEqual([victim.id]);
+    await repo.restoreItem(victim.id);
+    expect(await repo.trashCount()).toBe(0);
+    await repo.trashItems([victim.id]);
+    expect(await repo.emptyTrash()).toBe(1);
+    const state = await repo.loadVaultState();
+    expect(state.purged.map((p) => p.id)).toContain(victim.id);
+    expect(state.items.map((i) => i.id)).not.toContain(victim.id);
+
+    // a newer remote edit applies, an older one does not, a remote-only item is added
+    const target = state.items[0]!;
+    await repo.applyVaultState({
+      ...state,
+      items: [
+        { ...target, text: 'edited on the web', updated_at: target.updated_at + 1000 },
+        { ...target, id: 'web-only', text: 'web item' },
+        ...state.items.slice(1).map((i) => ({ ...i, text: 'OLDER', updated_at: 0 })),
+      ],
+    });
+    expect((await repo.getItem(target.id))!.text).toBe('edited on the web');
+    expect((await repo.getItem('web-only'))!.text).toBe('web item');
+    expect((await repo.listItems()).some((i) => i.text === 'OLDER')).toBe(false);
+
+    const live = await repo.listItems();
+    await repo.applyResortPlan({
+      trashIds: live.map((i) => i.id),
+      items: [{ ...live[0]!, id: 'resorted', text: 'Re-sorted', deleted_at: null }],
+      sources: [{ item_id: 'resorted', capture_id: 'c1', excerpt: 'x', created_at: 1 }],
+      links: [],
+      warnings: [],
+    });
+    expect((await repo.listItems()).map((i) => i.id)).toEqual(['resorted']);
+    expect(await repo.trashCount()).toBe(live.length);
   });
 });

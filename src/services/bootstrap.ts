@@ -5,6 +5,8 @@ import { ensureNotificationPermission, rescheduleDigest } from './digest';
 import { getSettings } from './settingsService';
 import { listRecordingFiles, runAudioRetention } from './maintenance';
 import { kick, recoverInterrupted, watchNetwork } from './pipeline';
+import { startSync, syncNow } from './syncService';
+import { checkForUpdate, cleanupOldApks } from './updater';
 
 let started = false;
 
@@ -25,6 +27,9 @@ export async function bootstrap(): Promise<void> {
     await rescheduleDigest();
   })();
   void registerBackgroundQueue();
+  void startSync().catch((e) => console.warn('sync start failed', e));
+  cleanupOldApks();
+  void checkForUpdate().catch(() => undefined);
 
   let digestTimer: ReturnType<typeof setTimeout> | null = null;
   subscribe(() => {
@@ -36,6 +41,8 @@ export async function bootstrap(): Promise<void> {
     if (s === 'active') {
       void kick();
       void rescheduleDigest();
+      void syncNow();
+      void checkForUpdate();
     }
   });
 }

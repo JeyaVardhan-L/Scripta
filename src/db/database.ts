@@ -51,6 +51,15 @@ const MIGRATIONS: string[] = [
     value TEXT NOT NULL
   );
   `,
+  // v2: trash (soft delete) + tombstones for permanently purged rows (so sync never resurrects them)
+  `
+  ALTER TABLE items ADD COLUMN deleted_at INTEGER;
+  CREATE INDEX IF NOT EXISTS idx_items_deleted ON items(deleted_at);
+  CREATE TABLE IF NOT EXISTS purged (
+    id TEXT PRIMARY KEY NOT NULL,
+    purged_at INTEGER NOT NULL
+  );
+  `,
 ];
 
 let dbPromise: Promise<Db> | null = null;

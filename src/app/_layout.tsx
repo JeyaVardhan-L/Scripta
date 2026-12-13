@@ -1,41 +1,100 @@
+import { Gloock_400Regular } from '@expo-google-fonts/gloock';
+import {
+  HankenGrotesk_400Regular,
+  HankenGrotesk_500Medium,
+  HankenGrotesk_600SemiBold,
+  HankenGrotesk_700Bold,
+  HankenGrotesk_800ExtraBold,
+  useFonts as useBodyFonts,
+} from '@expo-google-fonts/hanken-grotesk';
+import {
+  JetBrainsMono_500Medium,
+  JetBrainsMono_700Bold,
+  useFonts as useMonoFonts,
+} from '@expo-google-fonts/jetbrains-mono';
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { bootstrap } from '../services/bootstrap';
-import { usePalette } from '../ui/theme';
+import { FONTS, SPACE, useIsDark, usePalette } from '../ui/theme';
+
+void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 export default function RootLayout() {
   const p = usePalette();
+  const dark = useIsDark();
   const [error, setError] = useState<string | null>(null);
+
+  const [bodyLoaded, bodyError] = useBodyFonts({
+    HankenGrotesk_400Regular,
+    HankenGrotesk_500Medium,
+    HankenGrotesk_600SemiBold,
+    HankenGrotesk_700Bold,
+    HankenGrotesk_800ExtraBold,
+    Gloock_400Regular,
+  });
+  const [monoLoaded, monoError] = useMonoFonts({
+    JetBrainsMono_500Medium,
+    JetBrainsMono_700Bold,
+  });
+
+  const ready = (bodyLoaded || !!bodyError) && (monoLoaded || !!monoError);
+
   useEffect(() => {
     bootstrap().catch((e) => setError(String(e?.message ?? e)));
   }, []);
+
+  useEffect(() => {
+    if (ready) {
+      void SplashScreen.hideAsync().catch(() => undefined);
+    }
+  }, [ready]);
+
+  if (!ready) return null;
+
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: p.bg }}>
+    <GestureHandlerRootView style={[styles.root, { backgroundColor: p.bg }]}>
       <SafeAreaProvider>
-        <StatusBar style="auto" />
+        <StatusBar style={dark ? 'light' : 'dark'} />
         {error ? (
-          <View style={{ padding: 16, backgroundColor: p.danger }}>
-            <Text style={{ color: '#fff' }}>Start-up problem: {error}</Text>
+          <View style={[styles.errBanner, { backgroundColor: p.danger }]}>
+            <Text style={[styles.errText, { color: p.onTally }]}>Start-up problem: {error}</Text>
           </View>
         ) : null}
         <Stack
           screenOptions={{
             headerStyle: { backgroundColor: p.bg },
-            headerTintColor: p.text,
+            headerTintColor: p.ink,
+            headerTitleStyle: { fontFamily: FONTS.display, fontSize: 20 },
             headerShadowVisible: false,
             contentStyle: { backgroundColor: p.bg },
           }}
         >
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="item/[id]" options={{ title: 'Item' }} />
-          <Stack.Screen name="queue" options={{ title: 'Processing queue' }} />
+          <Stack.Screen name="queue" options={{ title: 'Queue' }} />
+          <Stack.Screen name="trash" options={{ title: 'Trash' }} />
+          <Stack.Screen name="sync" options={{ title: 'Sync' }} />
           <Stack.Screen name="record" options={{ headerShown: false }} />
         </Stack>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+  errBanner: {
+    padding: SPACE[4],
+  },
+  errText: {
+    fontFamily: FONTS.medium,
+    fontSize: 13,
+  },
+});

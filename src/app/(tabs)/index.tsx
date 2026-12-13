@@ -1,32 +1,81 @@
 import { Ionicons } from '@expo/vector-icons';
+import { FlashList, type ListRenderItemInfo } from '@shopify/flash-list';
+import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  FadeInUp,
+  FadeOut,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { startOfLocalDay } from '../../core/dates';
+import type { Item } from '../../core/types';
 import * as repo from '../../db/repo';
 import { getApiKey, useSettings } from '../../services/settingsService';
+import { useSyncStatus } from '../../services/syncService';
 import { useCapture } from '../../services/useCapture';
 import { isModelDownloaded } from '../../services/whisper';
-import { Empty, ItemRow, QueuePill } from '../../ui/components';
+import {
+  Empty,
+  ItemRow,
+  SectionHeader,
+  StripeAccent,
+  UpdateBanner,
+  formatSyncStrap,
+} from '../../ui/components';
 import { useQuery } from '../../ui/hooks';
-import { usePalette } from '../../ui/theme';
+import { LevelMeter } from '../../ui/LevelMeter';
+import { Logo } from '../../ui/Logo';
+import { FONTS, MOTION, RADIUS, SPACE, usePalette } from '../../ui/theme';
 
-function fmt(ms: number) {
+const WEEKDAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+
+function fmtElapsed(ms: number): string {
   const s = Math.floor(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
+function formatStrapDate(d: Date): string {
+  const wd = WEEKDAYS_SHORT[d.getDay()] ?? 'Sun';
+  const mon = MONTHS_SHORT[d.getMonth()] ?? 'Jan';
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${wd} ${d.getDate()} ${mon} ${hh}:${mm}`;
+}
+
 export default function CaptureScreen() {
   const p = usePalette();
+  const insets = useSafeAreaInsets();
+  const reducedMotion = useReducedMotion();
   const { state, start, stop } = useCapture();
   const params = useLocalSearchParams<{ autostart?: string }>();
   const handled = useRef<string | null>(null);
   const settings = useSettings();
+  const sync = useSyncStatus();
+  const queue = useQuery(repo.queueCounts, { pending: 0, failed: 0 });
   const today = useQuery(() => repo.itemsSince(startOfLocalDay(Date.now())), []);
   const [setup, setSetup] = useState<{ model: boolean; key: boolean }>({ model: true, key: true });
   const [hiddenSavedAt, setHiddenSavedAt] = useState<number | null>(null);
+  const [now, setNow] = useState(() => new Date());
+
   const showSaved = state.savedAt != null && hiddenSavedAt !== state.savedAt;
+  const recording = state.phase === 'recording';
+  const busy = state.phase === 'starting' || state.phase === 'saving';
+
+  const pulseSv = useSharedValue(0);
+  const pressScale = useSharedValue(1);
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(id);
+  }, []);
 
   // deep link / app shortcut / widget → start recording immediately
   useEffect(() => {
@@ -51,76 +100,306 @@ export default function CaptureScreen() {
     return () => clearTimeout(t);
   }, [state.savedAt]);
 
-  const recording = state.phase === 'recording';
-  const busy = state.phase === 'starting' || state.phase === 'saving';
-  const ring = recording ? 1 + state.level * 0.35 : 1;
+  useEffect(() => {
+    pulseSv.value = withTiming(recording ? state.level : 0, { duration: 80 });
+  }, [pulseSv, recording, state.level]);
+
+  const recordBtnAnimStyle = useAnimatedStyle(() => {
+    const levelBoost = reducedMotion ? 1 : 1 + pulseSv.value * 0.035;
+    return {
+      transform: [{ scale: pressScale.value * levelBoost }],
+    };
+  });
+
+  const pulseOverlayStyle = useAnimatedStyle(() => ({
+    opacity: recording ? 0.12 + pulseSv.value * 0.35 : 0,
+  }));
+
+  const handleRecordPress = () => {
+    if (recording) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      void stop();
+    } else {
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+      void start();
+    }
+  };
+
+  const renderTodayItem = useCallback(
+    ({ item }: ListRenderItemInfo<Item>) => <ItemRow item={item} compact showTime />,
+    [],
+  );
+
+  const keyExtractor = useCallback((item: Item) => item.id, []);
+
+  const queueTotal = queue.pending + queue.failed;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: p.bg }} edges={['top']}>
-      <View style={styles.header}>
-        <Text style={[styles.title, { color: p.text }]}>Idea Bucket</Text>
-        <QueuePill />
+    <View style={[styles.screen, { backgroundColor: p.bg, paddingTop: insets.top + SPACE[2] }]}>
+      <View style={styles.mastheadBlock}>
+        <View style={styles.mastheadRow}>
+          <Logo size={30} />
+          <Text style={[styles.masthead, { color: p.ink }]} numberOfLines={1} adjustsFontSizeToFit>
+            Idea Bucket
+          </Text>
+          <StripeAccent size="md" />
+        </View>
+
+        <View style={styles.strapRow}>
+          <Text style={[styles.strapMono, { color: p.muted }]}>{formatStrapDate(now)}</Text>
+          {queueTotal > 0 ? (
+            <Pressable onPress={() => router.push('/queue')} hitSlop={6} accessibilityRole="button" accessibilityLabel="Open queue">
+              <Text style={[styles.strapText, { color: queue.failed > 0 ? p.danger : p.warn }]}>
+                <Text style={styles.strapCount}>{queueTotal}</Text> in queue
+              </Text>
+            </Pressable>
+          ) : null}
+          <Pressable onPress={() => router.push('/sync')} hitSlop={6} accessibilityRole="button" accessibilityLabel="Open sync settings">
+            <Text style={[styles.strapText, { color: sync.phase === 'error' ? p.danger : p.muted }]}>
+              {formatSyncStrap(sync)}
+            </Text>
+          </Pressable>
+        </View>
       </View>
 
-      {!setup.model || !setup.key ? (
-        <Pressable onPress={() => router.push('/settings')} style={[styles.banner, { backgroundColor: p.cardAlt, borderColor: p.warn }]}>
-          <Ionicons name="information-circle" size={18} color={p.warn} />
-          <Text style={{ color: p.text, flex: 1, marginLeft: 8, fontSize: 13 }}>
-            {!setup.model ? 'Download the speech model' : ''}
-            {!setup.model && !setup.key ? ' and ' : ''}
-            {!setup.key ? 'add your AI API key' : ''} in Settings. Recordings are kept safely until then.
+      <UpdateBanner />
+
+      {!setup.model ? (
+        <Pressable
+          onPress={() => router.push('/settings')}
+          accessibilityRole="button"
+          accessibilityLabel="Download speech model in Settings"
+          style={({ pressed }) => [
+            styles.warningRow,
+            { borderColor: p.line, backgroundColor: pressed ? p.panelHi : 'transparent' },
+          ]}
+        >
+          <View style={[styles.warnDot, { backgroundColor: p.warn }]} />
+          <Text style={[styles.warningText, { color: p.ink }]} numberOfLines={1}>
+            Download speech model in Settings
           </Text>
+          <Ionicons name="arrow-forward" size={14} color={p.muted} />
         </Pressable>
       ) : null}
 
-      <View style={styles.recordArea}>
-        <View style={[styles.ring, { borderColor: recording ? p.record : 'transparent', transform: [{ scale: ring }] }]} />
+      {!setup.key ? (
         <Pressable
-          onPress={() => (recording ? void stop() : void start())}
+          onPress={() => router.push('/settings')}
+          accessibilityRole="button"
+          accessibilityLabel="Add AI API key in Settings"
+          style={({ pressed }) => [
+            styles.warningRow,
+            { borderColor: p.line, backgroundColor: pressed ? p.panelHi : 'transparent' },
+          ]}
+        >
+          <View style={[styles.warnDot, { backgroundColor: p.warn }]} />
+          <Text style={[styles.warningText, { color: p.ink }]} numberOfLines={1}>
+            Add AI API key in Settings
+          </Text>
+          <Ionicons name="arrow-forward" size={14} color={p.muted} />
+        </Pressable>
+      ) : null}
+
+      {!setup.model || !setup.key ? (
+        <Text style={[styles.safeNote, { color: p.faint }]}>
+          Recordings are saved safely on device until setup is finished.
+        </Text>
+      ) : null}
+
+      <View style={styles.deck}>
+        <LevelMeter level={state.level} active={recording} />
+
+        <Pressable
+          onPress={handleRecordPress}
           disabled={busy}
-          style={({ pressed }) => [styles.recordBtn, { backgroundColor: p.record, opacity: busy ? 0.6 : pressed ? 0.85 : 1 }]}
           accessibilityRole="button"
           accessibilityLabel={recording ? 'Stop recording' : 'Record a thought'}
           testID="record-button"
+          onPressIn={() => {
+            if (!reducedMotion && !busy) pressScale.value = withSpring(0.97, MOTION.springSnappy);
+          }}
+          onPressOut={() => {
+            if (!reducedMotion) pressScale.value = withSpring(1, MOTION.springSnappy);
+          }}
+          style={styles.recordPress}
         >
-          <Ionicons name={recording ? 'stop' : 'mic'} size={64} color="#fff" />
+          <Animated.View
+            style={[
+              styles.recordKey,
+              { backgroundColor: p.tally, opacity: busy ? 0.55 : 1 },
+              recordBtnAnimStyle,
+            ]}
+          >
+            <Animated.View
+              pointerEvents="none"
+              style={[styles.recordPulseOverlay, { backgroundColor: p.onTally }, pulseOverlayStyle]}
+            />
+            <Text style={[styles.recordLabel, { color: p.onTally }]}>
+              {recording ? (
+                <>
+                  Stop <Text style={styles.recordElapsed}>{fmtElapsed(state.elapsedMs)}</Text>
+                </>
+              ) : state.phase === 'starting' ? (
+                'Starting…'
+              ) : state.phase === 'saving' ? (
+                'Saving…'
+              ) : (
+                'Record'
+              )}
+            </Text>
+          </Animated.View>
         </Pressable>
-        <Text style={[styles.status, { color: recording ? p.record : showSaved ? p.ok : p.textDim }]}>
-          {recording
-            ? `Listening… ${fmt(state.elapsedMs)}  ·  tap to stop`
-            : state.phase === 'starting'
-              ? 'Starting…'
-              : state.phase === 'saving'
-                ? 'Saving…'
-                : showSaved
-                  ? 'saved ✓'
-                  : 'Tap and speak. Stops after a pause.'}
-        </Text>
-        {state.error ? <Text style={[styles.error, { color: p.danger }]}>{state.error}</Text> : null}
+
+        <View style={styles.statusSlot}>
+          {showSaved ? (
+            <Animated.Text
+              entering={reducedMotion ? undefined : FadeInUp.springify()}
+              exiting={reducedMotion ? undefined : FadeOut.duration(220)}
+              style={[styles.savedLabel, { color: p.ok }]}
+            >
+              Saved
+            </Animated.Text>
+          ) : (
+            <Text style={[styles.hintText, { color: recording ? p.tally : p.faint }]}>
+              {recording
+                ? 'Listening, stops after silence'
+                : 'Tap to record, stops after a pause'}
+            </Text>
+          )}
+        </View>
+
+        {state.error ? <Text style={[styles.errorText, { color: p.danger }]}>{state.error}</Text> : null}
       </View>
 
-      <View style={{ flex: 1, paddingHorizontal: 16 }}>
-        <Text style={[styles.section, { color: p.textDim }]}>Today</Text>
-        <FlatList
+      <View style={styles.rail}>
+        <SectionHeader title="Today" count={today.length} />
+        <FlashList
           data={today}
-          keyExtractor={(i) => i.id}
-          renderItem={({ item }) => <ItemRow item={item} compact />}
-          ListEmptyComponent={<Empty text="Nothing yet today. Your thoughts will appear here after processing." />}
-          contentContainerStyle={{ paddingBottom: 24 }}
+          keyExtractor={keyExtractor}
+          renderItem={renderTodayItem}
+          ListEmptyComponent={
+            <Empty text="Nothing captured today yet." sub="Tap Record and speak." />
+          }
+          contentContainerStyle={styles.listContent}
         />
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8 },
-  title: { fontSize: 22, fontWeight: '700' },
-  banner: { flexDirection: 'row', alignItems: 'center', margin: 16, marginBottom: 0, padding: 10, borderRadius: 10, borderWidth: 1 },
-  recordArea: { alignItems: 'center', justifyContent: 'center', paddingVertical: 28 },
-  ring: { position: 'absolute', top: 18, width: 180, height: 180, borderRadius: 90, borderWidth: 3, opacity: 0.5 },
-  recordBtn: { width: 160, height: 160, borderRadius: 80, alignItems: 'center', justifyContent: 'center', elevation: 4 },
-  status: { marginTop: 18, fontSize: 15, fontWeight: '600' },
-  error: { marginTop: 8, fontSize: 13, paddingHorizontal: 24, textAlign: 'center' },
-  section: { fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 8 },
+  screen: {
+    flex: 1,
+  },
+  mastheadBlock: {
+    paddingHorizontal: SPACE[4],
+    paddingBottom: SPACE[3],
+    gap: 6,
+  },
+  mastheadRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  masthead: {
+    fontFamily: FONTS.display,
+    fontSize: 36,
+    lineHeight: 40,
+    letterSpacing: -0.5,
+    flexShrink: 1,
+  },
+  strapRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 12,
+  },
+  strapMono: {
+    fontFamily: FONTS.mono,
+    fontSize: 12,
+  },
+  strapText: {
+    fontFamily: FONTS.medium,
+    fontSize: 13,
+  },
+  strapCount: {
+    fontFamily: FONTS.monoBold,
+  },
+  warningRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 10,
+    paddingHorizontal: SPACE[4],
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  warnDot: {
+    width: 6,
+    height: 6,
+    borderRadius: RADIUS.xs,
+  },
+  warningText: {
+    flex: 1,
+    fontFamily: FONTS.medium,
+    fontSize: 13,
+  },
+  safeNote: {
+    fontFamily: FONTS.regular,
+    fontSize: 13,
+    paddingHorizontal: SPACE[4],
+    paddingBottom: SPACE[2],
+  },
+  deck: {
+    paddingHorizontal: SPACE[4],
+    paddingTop: SPACE[4],
+    paddingBottom: SPACE[4],
+    alignItems: 'center',
+    gap: SPACE[4],
+  },
+  recordPress: {
+    width: '100%',
+  },
+  recordKey: {
+    width: '100%',
+    height: 72,
+    borderRadius: RADIUS.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  recordPulseOverlay: {
+    ...StyleSheet.absoluteFill,
+  },
+  recordLabel: {
+    fontFamily: FONTS.semibold,
+    fontSize: 16,
+  },
+  recordElapsed: {
+    fontFamily: FONTS.monoBold,
+  },
+  statusSlot: {
+    height: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  savedLabel: {
+    fontFamily: FONTS.semibold,
+    fontSize: 13,
+  },
+  hintText: {
+    fontFamily: FONTS.regular,
+    fontSize: 13,
+  },
+  errorText: {
+    fontFamily: FONTS.regular,
+    fontSize: 13,
+    textAlign: 'center',
+    paddingHorizontal: SPACE[3],
+  },
+  rail: {
+    flex: 1,
+  },
+  listContent: {
+    paddingBottom: SPACE[6],
+  },
 });

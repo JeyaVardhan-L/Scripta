@@ -35,6 +35,8 @@ export interface Item {
   created_at: number;
   updated_at: number;
   last_seen_at: number;
+  /** Set when the item is in the trash. */
+  deleted_at?: number | null;
 }
 
 export interface ItemSource {
@@ -54,4 +56,10 @@ export interface CandidateItem {
   id: string;
   type: ItemType;
   text: string;
+}
+
+/** Permanently deleted row id (tombstone), kept so sync never brings it back. */
+export interface Purged {
+  id: string;
+  purged_at: number;
 }

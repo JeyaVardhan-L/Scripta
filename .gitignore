@@ -47,3 +47,4 @@ keystore*
 *-BACKUP*
 coverage/
 docs/screenshots/*.tmp
+.claude/
