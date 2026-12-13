@@ -13,8 +13,8 @@ export const TOKENS = {
     faint: '#70757c',
     tally: '#ff4b4b',
     onTally: '#ffffff',
-    ok: '#8dff55',
-    warn: '#ffa828',
+    ok: '#5fb36b',
+    warn: '#e0a43a',
     danger: '#ff4b4b',
   },
   light: {
@@ -28,17 +28,19 @@ export const TOKENS = {
     faint: '#7c8191',
     tally: '#d4361e',
     onTally: '#ffffff',
-    ok: '#1e9800',
-    warn: '#bc3f00',
+    ok: '#2f8a42',
+    warn: '#8f5a0c',
     danger: '#c8001b',
   },
 } as const;
 
-/** Signal spectrum per item type: bright on dark, deep on light. */
+/**
+ * Item types share the neutral ink tones: the icon and label tell them apart, and red stays
+ * reserved for recording and the primary action.
+ */
+const NEUTRAL_DARK = '#c9c6c0';
+const NEUTRAL_LIGHT = '#45443f';
 export const TYPE_COLORS: Record<'dark' | 'light', Record<ItemType, string>> = {
-  dark: { task: '#4d9cff', call: '#8dff55', delegate: '#ffa828', idea: '#ffe22a', learn: '#26f2d5', remember: '#e962bf' },
-  light: { task: '#1369c7', call: '#1e9800', delegate: '#bc3f00', idea: '#9a7c00', learn: '#008b99', remember: '#b0298b' },
+  dark: { task: NEUTRAL_DARK, call: NEUTRAL_DARK, delegate: NEUTRAL_DARK, idea: NEUTRAL_DARK, learn: NEUTRAL_DARK, remember: NEUTRAL_DARK },
+  light: { task: NEUTRAL_LIGHT, call: NEUTRAL_LIGHT, delegate: NEUTRAL_LIGHT, idea: NEUTRAL_LIGHT, learn: NEUTRAL_LIGHT, remember: NEUTRAL_LIGHT },
 };
-
-/** The logo's segment colours, bottom to top. */
-export const SPECTRUM = ['#ff4b4b', '#ff7d36', '#ffa828', '#ffe22a', '#8dff55', '#26f2d5', '#4d9cff', '#a369ff'] as const;

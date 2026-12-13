@@ -25,7 +25,6 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 import { describeDueDate, formatTime, localDateString } from '../core/dates';
-import { SPECTRUM } from '../core/design';
 import type { Item, ItemType } from '../core/types';
 import * as repo from '../db/repo';
 import { useSyncStatus } from '../services/syncService';
@@ -37,19 +36,6 @@ export function TypeIcon({ type, size = 16 }: { type: ItemType; size?: number })
   const typeColor = useTypeColor();
   const meta = TYPE_META[type];
   return <Ionicons name={meta.icon as keyof typeof Ionicons.glyphMap} size={size} color={typeColor(type)} />;
-}
-
-export function StripeAccent({ size = 'sm' }: { size?: 'sm' | 'md' }) {
-  const barW = size === 'md' ? 16 : 12;
-  const barH = size === 'md' ? 4 : 3;
-  const gap = size === 'md' ? 3 : 2;
-  return (
-    <View style={[styles.stripeWrap, { gap }]}>
-      <View style={{ width: barW, height: barH, borderRadius: 1, backgroundColor: SPECTRUM[3] }} />
-      <View style={{ width: barW, height: barH, borderRadius: 1, backgroundColor: SPECTRUM[4], marginLeft: 6 }} />
-      <View style={{ width: barW, height: barH, borderRadius: 1, backgroundColor: SPECTRUM[5], marginLeft: 12 }} />
-    </View>
-  );
 }
 
 export interface PressableScaleProps {
@@ -264,7 +250,6 @@ export const SectionHeader = React.memo(function SectionHeader({
   return (
     <View style={[styles.sectionHeader, { backgroundColor: p.bg, borderBottomColor: p.line }, style]}>
       <View style={styles.sectionLeft}>
-        <StripeAccent />
         {type ? <TypeIcon type={type} size={13} /> : null}
         <Text style={[styles.sectionTitle, { color: p.muted }]}>{title}</Text>
         {count != null ? <Text style={[styles.sectionCount, { color: p.faint }]}>{count}</Text> : null}
