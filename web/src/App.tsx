@@ -105,6 +105,7 @@ export default function App() {
             <GraphView
               state={state}
               theme={theme}
+              selectedItemId={selectedItem?.id ?? null}
               onSelectItem={setSelectedItemId}
             />
           ) : activeTab === 'trash' ? (

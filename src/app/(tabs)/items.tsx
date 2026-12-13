@@ -3,7 +3,7 @@ import { FlashList, type ListRenderItemInfo } from '@shopify/flash-list';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import Animated, { FadeInDown, LinearTransition, useReducedMotion } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, LinearTransition, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   applyFilter,
@@ -18,7 +18,7 @@ import { ITEM_TYPES, type Item, type ItemType } from '../../core/types';
 import * as repo from '../../db/repo';
 import { Button, Chip, Empty, ItemRow, QueuePill, SectionHeader } from '../../ui/components';
 import { useQuery } from '../../ui/hooks';
-import { FONTS, SPACE, TYPE_META, usePalette, useTypeColor } from '../../ui/theme';
+import { FONTS, RADIUS, SPACE, TYPE_META, usePalette, useTypeColor } from '../../ui/theme';
 
 const VIEWS: { key: ItemView; label: string }[] = [
   { key: 'all', label: 'All' },
@@ -139,7 +139,7 @@ export default function ItemsScreen() {
         ) : null}
       </View>
 
-      <Animated.View layout={reducedMotion ? undefined : LinearTransition.springify()}>
+      <Animated.View layout={reducedMotion ? undefined : LinearTransition.duration(200)}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -153,7 +153,8 @@ export default function ItemsScreen() {
 
         {showFilters ? (
           <Animated.View
-            entering={reducedMotion ? undefined : FadeInDown.springify()}
+            entering={reducedMotion ? undefined : FadeIn.duration(180)}
+            exiting={reducedMotion ? undefined : FadeOut.duration(140)}
             style={[styles.filterSheet, { borderBottomColor: p.line, backgroundColor: p.panel }]}
           >
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsContent}>
@@ -214,6 +215,8 @@ export default function ItemsScreen() {
         getItemType={getItemType}
         renderItem={renderRow}
         stickyHeaderIndices={stickyIndices}
+        showsVerticalScrollIndicator={false}
+        decelerationRate="normal"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={
@@ -244,8 +247,9 @@ const styles = StyleSheet.create({
     paddingBottom: SPACE[2],
   },
   title: {
-    fontFamily: FONTS.display,
+    fontFamily: FONTS.serif,
     fontSize: 30,
+    letterSpacing: -0.5,
   },
   headerRight: {
     flexDirection: 'row',
@@ -257,12 +261,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
     borderWidth: 1,
-    borderRadius: 999,
+    borderRadius: RADIUS.sm,
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
   filterCount: {
-    fontFamily: FONTS.monoBold,
+    fontFamily: FONTS.mono,
     fontSize: 11,
   },
   searchRow: {

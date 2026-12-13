@@ -1,20 +1,17 @@
 import React, { useEffect, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
-  cancelAnimation,
   type SharedValue,
   useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
   withDelay,
-  withRepeat,
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
 import { FONTS, RADIUS, usePalette } from './theme';
 
 const SEGMENTS = 28;
-const TALLY_START = 23; // last 5 segments are tally red
+const TALLY_START = 23; // last 5 segments are signal yellow
 function segmentColor(index: number, tally: string, ink: string): string {
   return index >= TALLY_START ? tally : ink;
 }
@@ -26,7 +23,6 @@ interface SegmentProps {
   levelSv: SharedValue<number>;
   peakSv: SharedValue<number>;
   activeSv: SharedValue<number>;
-  breatheSv: SharedValue<number>;
 }
 
 const MeterSegment = React.memo(function MeterSegment({
@@ -36,7 +32,6 @@ const MeterSegment = React.memo(function MeterSegment({
   levelSv,
   peakSv,
   activeSv,
-  breatheSv,
 }: SegmentProps) {
   const threshold = (index + 0.5) / SEGMENTS;
   const peakBand = 1 / SEGMENTS;
@@ -44,9 +39,7 @@ const MeterSegment = React.memo(function MeterSegment({
   const animStyle = useAnimatedStyle(() => {
     const isActive = activeSv.value > 0.5;
     if (!isActive) {
-      // Subtle idle breathing across the first few segments
-      const idleZone = index < 6 ? (1 - index / 6) * 0.14 * breatheSv.value : 0;
-      return { opacity: 0.11 + idleZone };
+      return { opacity: 0.12 };
     }
     const lvl = Math.min(1, levelSv.value * rowScale);
     const pk = Math.min(1, peakSv.value * rowScale);
@@ -63,11 +56,9 @@ const INDICES = Array.from({ length: SEGMENTS }, (_, i) => i);
 
 export function LevelMeter({ level, active }: { level: number; active: boolean }) {
   const p = usePalette();
-  const reducedMotion = useReducedMotion();
   const levelSv = useSharedValue(0);
   const peakSv = useSharedValue(0);
   const activeSv = useSharedValue(active ? 1 : 0);
-  const breatheSv = useSharedValue(0);
   const peakRef = useRef(0);
   const peakHoldUntilRef = useRef(0);
 
@@ -78,19 +69,8 @@ export function LevelMeter({ level, active }: { level: number; active: boolean }
       peakHoldUntilRef.current = 0;
       levelSv.set(withTiming(0, { duration: 180 }));
       peakSv.set(withTiming(0, { duration: 240 }));
-      if (reducedMotion) {
-        cancelAnimation(breatheSv);
-        breatheSv.set(0.4);
-      } else {
-        breatheSv.set(
-          withRepeat(withSequence(withTiming(1, { duration: 1800 }), withTiming(0.15, { duration: 1800 })), -1, true),
-        );
-      }
-    } else {
-      cancelAnimation(breatheSv);
-      breatheSv.set(0);
     }
-  }, [active, activeSv, breatheSv, levelSv, peakSv, reducedMotion]);
+  }, [active, activeSv, levelSv, peakSv]);
 
   useEffect(() => {
     if (!active) return;
@@ -119,7 +99,6 @@ export function LevelMeter({ level, active }: { level: number; active: boolean }
               levelSv={levelSv}
               peakSv={peakSv}
               activeSv={activeSv}
-              breatheSv={breatheSv}
             />
           ))}
         </View>
@@ -136,7 +115,6 @@ export function LevelMeter({ level, active }: { level: number; active: boolean }
               levelSv={levelSv}
               peakSv={peakSv}
               activeSv={activeSv}
-              breatheSv={breatheSv}
             />
           ))}
         </View>

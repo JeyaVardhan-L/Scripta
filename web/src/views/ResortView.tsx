@@ -1,4 +1,5 @@
 import { useRef, useState, type ChangeEvent } from 'react';
+import { Sieve } from '@lucasmarkes/hairline/react';
 import type { ResortPlan } from '@core/resort';
 import { describeDueDate } from '@core/dates';
 import { applyResort, copyForAi, downloadForAi, previewResort } from '../data/store';
@@ -68,15 +69,32 @@ export function ResortView() {
   };
 
   const now = new Date();
+  const hasDraft = answerText.trim().length > 0;
 
   return (
     <div className="ib-page-container ib-narrow-page">
       <header className="ib-page-header">
-        <div>
-          <h1 className="ib-page-title">Re-sort with a bigger model</h1>
-          <p className="ib-page-sub">
-            Export your transcripts and current items as a JSON file, run it through an AI model to merge duplicates, fix transcription errors, and link related items, then import the result. Replaced items move to Trash.
-          </p>
+        <div className="ib-resort-intro">
+          <div className="ib-resort-intro-copy">
+            <h1 className="ib-page-title">Re-sort with a bigger model</h1>
+            <p className="ib-page-sub">
+              Export your transcripts and current items as a JSON file, run it through an AI model to merge duplicates, fix transcription errors, and link related items, then import the result. Replaced items move to Trash.
+            </p>
+          </div>
+          <div
+            className="ib-hairline-figure ib-resort-figure"
+            style={
+              {
+                '--hairline-plate': 'var(--bg)',
+                '--hairline-hi': 'var(--ink)',
+                '--hairline-edge': 'var(--muted)',
+                '--hairline-mid': 'var(--faint)',
+                '--hairline-lo': 'var(--line)',
+              } as React.CSSProperties
+            }
+          >
+            <Sieve play intensity={0.6} aria-label="Sifting notes into order" />
+          </div>
         </div>
       </header>
 
@@ -86,7 +104,11 @@ export function ResortView() {
           <span className="label">Export bundle</span>
         </div>
         <div className="ib-resort-actions">
-          <button type="button" className="ib-btn ib-btn-primary" onClick={downloadForAi}>
+          <button
+            type="button"
+            className={`ib-btn ${!plan && !hasDraft ? 'ib-btn-tally' : ''}`}
+            onClick={downloadForAi}
+          >
             Download file for AI
           </button>
           <button type="button" className="ib-btn ib-btn-ghost" onClick={() => void handleCopy()}>
@@ -136,7 +158,7 @@ export function ResortView() {
         <div className="ib-resort-actions">
           <button
             type="button"
-            className="ib-btn ib-btn-primary"
+            className={`ib-btn ${!plan && hasDraft ? 'ib-btn-tally' : ''}`}
             onClick={() => runPreview(answerText)}
           >
             Preview

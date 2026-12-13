@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Idea Bucket: talk to your phone, get a sorted list</title>
+<meta name="description" content="Record a thought on your phone. It is transcribed on the device and sorted into tasks, calls, ideas and things to remember, then synced, encrypted, to your computer.">
+<meta name="theme-color" content="#fdfcf3">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Hallmark · shape: feature stack · scope: page · theme: custom (Paper: cream paper, ink, hairlines, one signal yellow, Source Serif 4 + Hanken Grotesk) · signature: the record dot peeling into a note */
+/* Hallmark · critique: one yellow, used only on the download button and the mark; every claim is something the app does today */
+:root {
+  --bg: #fdfcf3;
+  --panel: #ffffff;
+  --panel-hi: #fdfbe4;
+  --line: #e3e1d6;
+  --line-strong: #c9c7bb;
+  --ink: #141413;
+  --muted: #5f5e58;
+  --faint: #86847c;
+  --signal: #ffc500;
+  --on-signal: #141413;
+  --signal-hover: #ffd23a;
+  --serif: "Source Serif 4", ui-serif, Georgia, serif;
+  --sans: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --measure: 1200px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 18px/1.5 var(--serif);
+  -webkit-font-smoothing: antialiased;
+  font-synthesis: none;
+}
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.wrap { max-width: var(--measure); margin: 0 auto; padding: 0 32px; }
+
+/* nav */
+.nav { border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 2; }
+.nav .wrap { display: flex; align-items: center; gap: 32px; height: 64px; }
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; font: 500 20px/1 var(--serif); letter-spacing: -0.2px; }
+.brand svg { width: 28px; height: 28px; }
+.nav nav { display: flex; gap: 24px; margin-left: auto; font: 400 15px/1 var(--sans); }
+.nav nav a { text-decoration: none; color: var(--muted); transition: color .15s var(--ease); }
+.nav nav a:hover { color: var(--ink); }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; height: 48px; padding: 0 20px; font: 500 16px/1 var(--sans); text-decoration: none; border: 1px solid var(--ink); border-radius: 2px; white-space: nowrap; transition: background-color .15s var(--ease), color .15s var(--ease); }
+.btn-primary { background: var(--signal); color: var(--on-signal); border-color: var(--signal); }
+.btn-primary:hover { background: var(--signal-hover); }
+.btn:active { transform: translateY(1px); }
+.btn-secondary { background: transparent; color: var(--ink); }
+.btn-secondary:hover { background: var(--panel-hi); }
+
+/* hero */
+.hero { border-bottom: 1px solid var(--line); }
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; min-height: calc(100svh - 64px); max-height: 820px; padding-top: 48px; padding-bottom: 48px; }
+h1 { font: 400 clamp(44px, 6vw, 76px)/1.02 var(--serif); letter-spacing: -1.6px; margin: 0 0 24px; text-wrap: balance; overflow-wrap: break-word; min-width: 0; }
+.lede { font-size: 21px; line-height: 1.45; color: var(--muted); max-width: 30ch; margin: 0 0 32px; }
+.actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.figure { --hairline-plate: var(--bg); --hairline-hi: var(--ink); --hairline-edge: var(--muted); --hairline-mid: var(--faint); --hairline-lo: var(--line-strong); --hairline-stroke: 1; width: 100%; max-width: 560px; justify-self: end; aspect-ratio: 5 / 4; }
+
+/* sections */
+section { border-bottom: 1px solid var(--line); }
+section .wrap { padding-top: 80px; padding-bottom: 80px; }
+h2 { font: 400 clamp(32px, 3.6vw, 44px)/1.1 var(--serif); letter-spacing: -0.8px; margin: 0 0 16px; text-wrap: balance; max-width: 22ch; }
+.intro { color: var(--muted); max-width: 52ch; margin: 0 0 48px; }
+.label { font: 400 14px/1.3 var(--sans); color: var(--muted); }
+.num { font: 500 14px/1 var(--mono); color: var(--faint); }
+
+/* how it works */
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--ink); }
+.step { padding: 24px 24px 0 0; }
+.step + .step { border-left: 1px solid var(--line); padding-left: 24px; }
+.step h3 { font: 500 22px/1.25 var(--serif); margin: 12px 0 8px; }
+.step p { margin: 0; color: var(--muted); font-size: 17px; }
+
+.example { margin-top: 48px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); background: var(--panel-hi); border: 1px solid var(--line); border-radius: 8px; }
+.example > div { padding: 32px; }
+.example > div + div { border-left: 1px solid var(--line); }
+.quote { font: 400 italic 22px/1.4 var(--serif); margin: 12px 0 0; }
+.items { list-style: none; margin: 12px 0 0; padding: 0; }
+.items li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+.items li:first-child { border-top: 0; }
+.items .t { font: 400 14px/1.6 var(--sans); color: var(--muted); }
+.items .x { font-size: 18px; }
+.items .meta { display: block; font: 400 14px/1.4 var(--sans); color: var(--faint); margin-top: 4px; }
+
+/* types */
+.types { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--ink); }
+.type { padding: 24px 24px 24px 0; border-bottom: 1px solid var(--line); }
+.type:nth-child(3n+2), .type:nth-child(3n) { padding-left: 24px; border-left: 1px solid var(--line); }
+.type h3 { font: 500 22px/1.2 var(--serif); margin: 0 0 4px; }
+.type p { margin: 0; color: var(--muted); font-size: 17px; }
+
+/* two-column feature rows */
+.split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; align-items: start; }
+.list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+.list li { padding: 20px 0; border-bottom: 1px solid var(--line); }
+.list strong { display: block; font: 500 20px/1.3 var(--serif); margin-bottom: 4px; }
+.list span { color: var(--muted); font-size: 17px; }
+
+/* setup */
+.setup { counter-reset: s; list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--ink); }
+.setup li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 16px; padding: 20px 0; border-bottom: 1px solid var(--line); }
+.setup li::before { counter-increment: s; content: counter(s, decimal-leading-zero); font: 500 15px/1.6 var(--mono); color: var(--faint); }
+.setup strong { font: 500 20px/1.3 var(--serif); display: block; margin-bottom: 4px; }
+.setup span { color: var(--muted); font-size: 17px; }
+
+footer .wrap { display: flex; flex-wrap: wrap; gap: 24px; justify-content: space-between; padding-top: 40px; padding-bottom: 40px; font: 400 15px/1.5 var(--sans); color: var(--muted); }
+
+@media (max-width: 860px) {
+  .wrap { padding: 0 20px; }
+  .nav nav { display: none; }
+  .hero .wrap { grid-template-columns: minmax(0, 1fr); min-height: 0; max-height: none; }
+  .figure { justify-self: center; max-width: 420px; }
+  .steps, .types, .split, .example { grid-template-columns: minmax(0, 1fr); }
+  .step + .step, .type:nth-child(3n+2), .type:nth-child(3n), .example > div + div { border-left: 0; padding-left: 0; }
+  .example > div + div { border-top: 1px solid var(--line); }
+  .split { gap: 32px; }
+  section .wrap { padding-top: 56px; padding-bottom: 56px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Idea Bucket, back to top">
+      <svg viewBox="172 172 680 680" aria-hidden="true"><path d="M 832 512 A 320 320 0 1 1 512 192 Z" fill="#141413"/><path d="M 512 192 A 320 320 0 0 0 832 512 Z" fill="#ffc500"/></svg>
+      Idea Bucket
+    </a>
+    <nav aria-label="Sections">
+      <a href="#how">How it works</a>
+      <a href="#private">Privacy</a>
+      <a href="#computer">On your computer</a>
+      <a href="#setup">Setup</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="hero">
+    <div class="wrap">
+      <div>
+        <h1>Talk. Get a sorted list.</h1>
+        <p class="lede">Say what is on your mind. It is transcribed on your phone and filed as tasks, calls, ideas and things to remember.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="https://github.com/JeyaVardhan-L/idea_bucket/releases/latest">Download for Android</a>
+          <a class="btn btn-secondary" href="./">Open the web app</a>
+        </div>
+      </div>
+      <div class="figure" id="figure" role="img" aria-label="Loose tiles sliding into an ordered tree"></div>
+    </div>
+  </div>
+
+  <section id="how">
+    <div class="wrap">
+      <h2>One recording becomes a few clear items</h2>
+      <p class="intro">You talk the way you think, all at once. The app pulls out each thing you meant to do, who it involves and when.</p>
+      <div class="steps">
+        <div class="step"><span class="num">01</span><h3>Record</h3><p>One tap on the app, the home-screen widget or the Quick Settings tile. It stops on its own when you go quiet.</p></div>
+        <div class="step"><span class="num">02</span><h3>Transcribed on the phone</h3><p>Whisper runs on the device. The audio is never uploaded anywhere.</p></div>
+        <div class="step"><span class="num">03</span><h3>Sorted</h3><p>An AI model of your choice reads only the text and files each thought, with the person and the date if you said them.</p></div>
+      </div>
+      <div class="example" aria-label="Example">
+        <div>
+          <span class="label">Example recording</span>
+          <p class="quote">“Call Priya about the venue before Friday, and I should finally read that paper on caching. Oh, and remind Arun to send the invoice.”</p>
+        </div>
+        <div>
+          <span class="label">Becomes</span>
+          <ul class="items">
+            <li><span class="t">Call</span><span class="x">Call Priya about the venue<span class="meta">Priya, by Friday</span></span></li>
+            <li><span class="t">Learn</span><span class="x">Read the paper on caching</span></li>
+            <li><span class="t">Delegate</span><span class="x">Remind Arun to send the invoice<span class="meta">Arun</span></span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="types">
+    <div class="wrap">
+      <h2>Six kinds of things, and nothing else</h2>
+      <p class="intro">A short, fixed list keeps the sorting predictable. Say the same thing twice and it is counted, not duplicated.</p>
+      <div class="types">
+        <div class="type"><h3>Task</h3><p>Something you will do yourself.</p></div>
+        <div class="type"><h3>Call</h3><p>Someone to phone or message.</p></div>
+        <div class="type"><h3>Delegate</h3><p>Something to hand to someone else.</p></div>
+        <div class="type"><h3>Idea</h3><p>A thought worth keeping, not yet a plan.</p></div>
+        <div class="type"><h3>Learn</h3><p>Something to read, watch or practise.</p></div>
+        <div class="type"><h3>Remember</h3><p>A fact to keep: a name, a number, a promise.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="private">
+    <div class="wrap split">
+      <div>
+        <h2>Your voice stays on your phone</h2>
+        <p class="intro">Recording and transcription happen on the device. Only the transcript text goes to the AI provider you pick, using your own key.</p>
+      </div>
+      <ul class="list">
+        <li><strong>Your key, your provider</strong><span>Any OpenAI-compatible API. NVIDIA’s free tier works out of the box. The key sits in Android’s secure storage and is never synced or exported.</span></li>
+        <li><strong>End-to-end encrypted sync</strong><span>Notes travel to your computer through a private GitHub repository you own, encrypted with a key only your paired devices hold.</span></li>
+        <li><strong>Audio cleans itself up</strong><span>Recordings can delete themselves after a number of days you choose. The transcript and the items stay.</span></li>
+        <li><strong>Works offline</strong><span>No signal? Recordings queue up and are sorted when the connection comes back.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="computer">
+    <div class="wrap split">
+      <div>
+        <h2>The same notes on your computer</h2>
+        <p class="intro">Pair a browser once with a link from the phone. After that, whatever you record shows up there whenever the phone is online.</p>
+      </div>
+      <ul class="list">
+        <li><strong>Read, edit and tick off</strong><span>Today, this week, recurring and by person. Changes go back to the phone.</span></li>
+        <li><strong>A graph of how things connect</strong><span>Items, the people in them and the recordings they came from, laid out so related thoughts sit together.</span></li>
+        <li><strong>Re-sort with a bigger model</strong><span>Download everything with the instructions, paste it into any AI chat, load the answer back. The old items move to the trash, which you empty when you choose.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="everyday">
+    <div class="wrap split">
+      <div>
+        <h2>Built for the moment the thought arrives</h2>
+      </div>
+      <ul class="list">
+        <li><strong>Evening digest</strong><span>A notification at the time you set with what is still open today.</span></li>
+        <li><strong>Trash with restore</strong><span>Nothing disappears by accident. Empty the trash when storage gets full.</span></li>
+        <li><strong>Backup to a file</strong><span>Export everything as JSON and import it on a new phone.</span></li>
+        <li><strong>Updates from inside the app</strong><span>New versions download and install from Settings. No hunting for files.</span></li>
+        <li><strong>Paper or night</strong><span>A cream paper look by default, a dark one for late hours.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="setup">
+    <div class="wrap split">
+      <div>
+        <h2>Set up once, then just talk</h2>
+        <p class="intro">The app walks you through this the first time you open it.</p>
+        <a class="btn btn-primary" href="https://github.com/JeyaVardhan-L/idea_bucket/releases/latest">Download for Android</a>
+      </div>
+      <ol class="setup">
+        <li><div><strong>Install the app</strong><span>Download the APK from the latest release and allow installs from your browser when Android asks.</span></div></li>
+        <li><div><strong>Add your AI key</strong><span>Get a free key at build.nvidia.com, or use another OpenAI-compatible provider. Paste it in and tap Test.</span></div></li>
+        <li><div><strong>Download the speech model</strong><span>About 75 to 142 MB, once. Transcription then works without internet.</span></div></li>
+        <li><div><strong>Allow the microphone</strong><span>And notifications, if you want the evening digest.</span></div></li>
+        <li><div><strong>Pair your computer, if you like</strong><span>Create a private GitHub repo and token from the app, then open the pairing link on your computer.</span></div></li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Open source on <a href="https://github.com/JeyaVardhan-L/idea_bucket">GitHub</a>. Android only for now.</span>
+    <span>Line figure by <a href="https://github.com/lucasmarkes/hairline">Hairline</a>.</span>
+  </div>
+</footer>
+
+<script type="module">
+  try {
+    const { settle } = await import('https://esm.sh/@lucasmarkes/hairline@0.5.1');
+    settle(document.getElementById('figure'), { play: true, intensity: 0.6, label: 'Loose tiles sliding into an ordered tree' });
+  } catch {
+    // the page reads fine without the figure
+  }
+</script>
+</body>
+</html>

@@ -262,7 +262,6 @@ export function ItemDrawer({ item, state, onClose, onSelectItem, nowMs }: ItemDr
                           if (item.type !== t) updateItem(item.id, { type: t });
                         }}
                       >
-                        <span className="ib-chip-dot" aria-hidden="true" />
                         <span>{meta.label}</span>
                       </button>
                     );

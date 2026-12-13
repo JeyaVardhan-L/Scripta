@@ -1,4 +1,3 @@
-import { Gloock_400Regular } from '@expo-google-fonts/gloock';
 import {
   HankenGrotesk_400Regular,
   HankenGrotesk_500Medium,
@@ -7,6 +6,12 @@ import {
   HankenGrotesk_800ExtraBold,
   useFonts as useBodyFonts,
 } from '@expo-google-fonts/hanken-grotesk';
+import {
+  SourceSerif4_400Regular,
+  SourceSerif4_400Regular_Italic,
+  SourceSerif4_500Medium,
+  SourceSerif4_600SemiBold,
+} from '@expo-google-fonts/source-serif-4';
 import {
   JetBrainsMono_500Medium,
   JetBrainsMono_700Bold,
@@ -35,7 +40,10 @@ export default function RootLayout() {
     HankenGrotesk_600SemiBold,
     HankenGrotesk_700Bold,
     HankenGrotesk_800ExtraBold,
-    Gloock_400Regular,
+    SourceSerif4_400Regular,
+    SourceSerif4_400Regular_Italic,
+    SourceSerif4_500Medium,
+    SourceSerif4_600SemiBold,
   });
   const [monoLoaded, monoError] = useMonoFonts({
     JetBrainsMono_500Medium,
@@ -62,19 +70,20 @@ export default function RootLayout() {
         <StatusBar style={dark ? 'light' : 'dark'} />
         {error ? (
           <View style={[styles.errBanner, { backgroundColor: p.danger }]}>
-            <Text style={[styles.errText, { color: p.onTally }]}>Start-up problem: {error}</Text>
+            <Text style={[styles.errText, { color: p.bg }]}>Start-up problem: {error}</Text>
           </View>
         ) : null}
         <Stack
           screenOptions={{
             headerStyle: { backgroundColor: p.bg },
             headerTintColor: p.ink,
-            headerTitleStyle: { fontFamily: FONTS.display, fontSize: 20 },
+            headerTitleStyle: { fontFamily: FONTS.serif, fontSize: 22 },
             headerShadowVisible: false,
             contentStyle: { backgroundColor: p.bg },
           }}
         >
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="welcome" options={{ headerShown: false }} />
           <Stack.Screen name="item/[id]" options={{ title: 'Item' }} />
           <Stack.Screen name="queue" options={{ title: 'Queue' }} />
           <Stack.Screen name="trash" options={{ title: 'Trash' }} />

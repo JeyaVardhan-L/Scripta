@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatDateTime } from '../../core/dates';
@@ -33,9 +33,25 @@ import {
   onDownloadState,
   type DownloadState,
 } from '../../services/whisper';
-import { Button, Chip, Label, Panel, Row, TypeIcon } from '../../ui/components';
+import { Button, Chip, Label, Row, TypeIcon } from '../../ui/components';
 import { useQuery } from '../../ui/hooks';
 import { FONTS, RADIUS, SPACE, TYPE_META, usePalette } from '../../ui/theme';
+
+const APPEARANCE_OPTIONS: { value: 'paper' | 'night' | 'system'; label: string }[] = [
+  { value: 'paper', label: 'Paper' },
+  { value: 'night', label: 'Night' },
+  { value: 'system', label: 'System' },
+];
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  const p = usePalette();
+  return (
+    <View style={[styles.section, { borderTopColor: p.line }]}>
+      <Label style={styles.sectionTitle}>{title}</Label>
+      {children}
+    </View>
+  );
+}
 
 const PRESETS = [
   { label: 'NVIDIA NIM', url: DEFAULT_BASE_URL, model: DEFAULT_MODEL },
@@ -157,7 +173,10 @@ export default function SettingsScreen() {
           ? `Offline (${sync.repoLabel})`
           : `${sync.repoLabel}${sync.lastSyncAt ? `, last synced ${formatDateTime(sync.lastSyncAt)}` : ', ready'}`;
 
-  const inputStyle = [styles.input, { color: p.ink, borderBottomColor: p.lineStrong }];
+  const inputStyle = [
+    styles.input,
+    { color: p.ink, backgroundColor: p.panel, borderColor: p.lineStrong },
+  ];
 
   return (
     <ScrollView
@@ -167,13 +186,43 @@ export default function SettingsScreen() {
         paddingHorizontal: SPACE[4],
         paddingBottom: insets.bottom + SPACE[12],
       }}
+      showsVerticalScrollIndicator={false}
+      decelerationRate="normal"
       keyboardShouldPersistTaps="handled"
     >
       <Text style={[styles.pageTitle, { color: p.ink }]}>Settings</Text>
 
-      {/* 1. Sync panel */}
-      <Label style={styles.sectionLabel}>Sync</Label>
-      <Panel>
+      {/* Appearance */}
+      <Section title="Appearance">
+        <View style={[styles.segmented, { backgroundColor: p.panel, borderColor: p.lineStrong }]}>
+          {APPEARANCE_OPTIONS.map((opt) => {
+            const active = s.appearance === opt.value;
+            return (
+              <Pressable
+                key={opt.value}
+                onPress={() => void updateSettings({ appearance: opt.value })}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: active }}
+                style={[
+                  styles.segBtn,
+                  active && { backgroundColor: p.tally },
+                ]}
+              >
+                <Text style={[styles.segText, { color: active ? p.onTally : p.muted }]}>
+                  {opt.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Row onPress={() => router.push('/welcome')} last accessibilityLabel="Open setup guide">
+          <Text style={[styles.bodyText, { color: p.ink }]}>Setup guide</Text>
+          <Ionicons name="arrow-forward" size={16} color={p.muted} />
+        </Row>
+      </Section>
+
+      {/* 1. Sync */}
+      <Section title="Sync">
         <View style={styles.panelRowBetween}>
           <View style={{ flex: 1, paddingRight: SPACE[3] }}>
             <Text style={[styles.bodyText, { color: sync.phase === 'error' ? p.danger : p.ink }]}>
@@ -187,79 +236,10 @@ export default function SettingsScreen() {
             onPress={() => router.push('/sync')}
           />
         </View>
-      </Panel>
+      </Section>
 
-      {/* 2. Updates panel */}
-      <Label style={styles.sectionLabel}>Updates</Label>
-      <Panel>
-        <View style={styles.panelRowBetween}>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.smallText, { color: p.ink }]}>
-              Current <Text style={styles.monoText}>v{upd.current} ({upd.currentCode})</Text>
-            </Text>
-            {upd.phase === 'none' ? (
-              <Text style={[styles.smallText, { color: p.ok, marginTop: 4 }]}>Up to date</Text>
-            ) : null}
-            {upd.phase === 'error' && upd.error ? (
-              <Text style={[styles.smallText, { color: p.danger, marginTop: 4 }]}>{upd.error}</Text>
-            ) : null}
-          </View>
-          <Button
-            label={upd.phase === 'checking' ? 'Checking…' : 'Check for updates'}
-            variant="line"
-            size="sm"
-            loading={upd.phase === 'checking'}
-            disabled={upd.phase === 'checking' || upd.phase === 'downloading'}
-            onPress={() => void checkForUpdate({ force: true })}
-          />
-        </View>
-
-        {(upd.phase === 'available' || upd.phase === 'downloading' || upd.phase === 'installing') && upd.latest ? (
-          <View style={[styles.updateBox, { borderTopColor: p.line }]}>
-            <Text style={[styles.monoBoldText, { color: p.ok }]}>
-              v{upd.latest.version} ({formatUpdateBytes(upd.latest.sizeBytes)})
-            </Text>
-            {upd.latest.notes.trim() ? (
-              <Text style={[styles.smallText, { color: p.muted, marginTop: 4 }]} numberOfLines={4}>
-                {upd.latest.notes.trim()}
-              </Text>
-            ) : null}
-            {upd.phase === 'downloading' || upd.phase === 'installing' ? (
-              <View style={[styles.progressTrack, { backgroundColor: p.panelHi }]}>
-                <View
-                  style={[
-                    styles.progressFill,
-                    { width: `${Math.round(upd.progress * 100)}%`, backgroundColor: p.ok },
-                  ]}
-                />
-              </View>
-            ) : null}
-            <View style={styles.btnRow}>
-              <Button
-                label={
-                  upd.phase === 'downloading'
-                    ? `Downloading ${Math.round(upd.progress * 100)}%`
-                    : upd.phase === 'installing'
-                      ? 'Installing…'
-                      : 'Download & install'
-                }
-                variant="solid"
-                size="sm"
-                loading={upd.phase === 'downloading' || upd.phase === 'installing'}
-                disabled={upd.phase === 'downloading' || upd.phase === 'installing'}
-                onPress={() => void downloadAndInstall()}
-              />
-            </View>
-            <Text style={[styles.hintText, { color: p.faint, marginTop: 8 }]}>
-              Android asks once to allow installs from Idea Bucket.
-            </Text>
-          </View>
-        ) : null}
-      </Panel>
-
-      {/* 3. AI provider */}
-      <Label style={styles.sectionLabel}>AI provider</Label>
-      <Panel>
+      {/* 2. AI provider */}
+      <Section title="AI provider">
         <Text style={[styles.hintText, { color: p.muted }]}>
           Any OpenAI-compatible chat completions endpoint.
         </Text>
@@ -351,11 +331,171 @@ export default function SettingsScreen() {
             />
           </View>
         ) : null}
-      </Panel>
+      </Section>
 
-      {/* 4. AI re-sort panel */}
-      <Label style={styles.sectionLabel}>AI re-sort</Label>
-      <Panel>
+      {/* 3. Speech model */}
+      <Section title="Speech model">
+        <Text style={[styles.hintText, { color: p.muted }]}>
+          Speech is transcribed on your phone by Whisper. Downloaded once from Hugging Face (Wi-Fi recommended).
+        </Text>
+        {(Object.keys(WHISPER_MODELS) as WhisperModelId[]).map((id, idx, arr) => {
+          const have = isModelDownloaded(id);
+          const selected = s.whisperModel === id;
+          const downloading = dl.active && dl.model === id;
+          const last = idx === arr.length - 1;
+          return (
+            <View
+              key={id}
+              style={[
+                styles.modelRow,
+                !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: p.line },
+              ]}
+            >
+              <Pressable
+                onPress={() => void updateSettings({ whisperModel: id })}
+                style={styles.modelLeft}
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
+              >
+                <Ionicons
+                  name={selected ? 'radio-button-on' : 'radio-button-off'}
+                  size={18}
+                  color={selected ? p.ink : p.faint}
+                />
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.bodyText, { color: p.ink }]}>{WHISPER_MODELS[id].label}</Text>
+                  <Text style={[styles.smallText, { color: have ? p.ok : p.faint, marginTop: 2 }]}>
+                    {downloading ? (
+                      <>
+                        Downloading <Text style={styles.monoText}>{Math.round(dl.progress * 100)}%</Text>
+                      </>
+                    ) : have ? (
+                      'Downloaded'
+                    ) : (
+                      'Not downloaded'
+                    )}
+                  </Text>
+                  {downloading ? (
+                    <View style={[styles.progressTrack, { backgroundColor: p.line }]}>
+                      <View
+                        style={[
+                          styles.progressFill,
+                          { width: `${Math.round(dl.progress * 100)}%`, backgroundColor: p.ink },
+                        ]}
+                      />
+                    </View>
+                  ) : null}
+                </View>
+              </Pressable>
+              {have ? (
+                <Pressable
+                  onPress={() => {
+                    deleteModel(id);
+                    force((n) => n + 1);
+                  }}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Delete ${id} model`}
+                >
+                  <Ionicons name="trash-outline" size={18} color={p.faint} />
+                </Pressable>
+              ) : (
+                <Pressable
+                  onPress={async () => {
+                    await updateSettings({ whisperModel: id });
+                    if (await downloadModel(id)) void retryAll();
+                  }}
+                  disabled={dl.active}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Download ${id} model`}
+                >
+                  <Ionicons
+                    name="cloud-download-outline"
+                    size={20}
+                    color={dl.active ? p.faint : p.ink}
+                  />
+                </Pressable>
+              )}
+            </View>
+          );
+        })}
+        {dl.error ? <Text style={[styles.smallText, { color: p.danger, marginTop: 8 }]}>{dl.error}</Text> : null}
+      </Section>
+
+      {/* 4. Recording */}
+      <Section title="Recording">
+        <Label style={styles.fieldLabel}>Stop after silence</Label>
+        <View style={styles.chipRow}>
+          {[2, 3, 4, 6, 8].map((n) => (
+            <Chip
+              key={n}
+              label={`${n}s`}
+              active={s.silenceSeconds === n}
+              onPress={() => void updateSettings({ silenceSeconds: n })}
+            />
+          ))}
+        </View>
+
+        <Label style={styles.fieldLabel}>Delete audio after (days, 0 = never)</Label>
+        <TextInput
+          value={retention}
+          onChangeText={setRetention}
+          onEndEditing={() => {
+            const n = Math.max(0, Math.min(3650, parseInt(retention, 10) || 0));
+            setRetention(String(n));
+            void updateSettings({ audioRetentionDays: n });
+          }}
+          keyboardType="number-pad"
+          style={[inputStyle, { width: 100 }]}
+        />
+      </Section>
+
+      {/* 5. Evening digest */}
+      <Section title="Evening digest">
+        <View style={styles.panelRowBetween}>
+          <Text style={[styles.smallText, { color: p.muted, flex: 1, paddingRight: SPACE[3] }]}>
+            Daily summary notification with today’s counts and the top recurring thought.
+          </Text>
+          <Switch
+            value={s.digestEnabled}
+            trackColor={{ false: p.lineStrong, true: p.ok }}
+            onValueChange={async (v) => {
+              if (v && !(await ensureNotificationPermission())) {
+                Alert.alert(
+                  'Notifications are off',
+                  'Allow notifications for Idea Bucket in Android settings to get the digest.',
+                );
+                return;
+              }
+              await updateSettings({ digestEnabled: v });
+              void rescheduleDigest();
+            }}
+          />
+        </View>
+        <Label style={styles.fieldLabel}>Time (24h, HH:MM)</Label>
+        <TextInput
+          value={digestTime}
+          onChangeText={setDigestTime}
+          onEndEditing={async () => {
+            const m = digestTime.trim().match(/^(\d{1,2})[:.](\d{2})$/);
+            const h = m ? Number(m[1]) : NaN;
+            const min = m ? Number(m[2]) : NaN;
+            if (!m || h > 23 || min > 59) {
+              setDigestTime(`${String(s.digestHour).padStart(2, '0')}:${String(s.digestMinute).padStart(2, '0')}`);
+              return;
+            }
+            await updateSettings({ digestHour: h, digestMinute: min });
+            if (s.digestEnabled) await ensureNotificationPermission();
+            void rescheduleDigest();
+          }}
+          keyboardType="numbers-and-punctuation"
+          style={[inputStyle, { width: 100 }]}
+        />
+      </Section>
+
+      {/* 6. AI re-sort */}
+      <Section title="AI re-sort">
         <Text style={[styles.hintText, { color: p.muted }]}>
           If sorting looks wrong, let a bigger AI redo it: export, paste the file into ChatGPT/Claude/Gemini, then import its answer. Old items go to the trash.
         </Text>
@@ -493,175 +633,10 @@ export default function SettingsScreen() {
             {resortMsg.text}
           </Text>
         ) : null}
-      </Panel>
+      </Section>
 
-      {/* 5. Speech model */}
-      <Label style={styles.sectionLabel}>Speech model (on device)</Label>
-      <Panel>
-        <Text style={[styles.hintText, { color: p.muted }]}>
-          Speech is transcribed on your phone by Whisper. Downloaded once from Hugging Face (Wi-Fi recommended).
-        </Text>
-        {(Object.keys(WHISPER_MODELS) as WhisperModelId[]).map((id, idx, arr) => {
-          const have = isModelDownloaded(id);
-          const selected = s.whisperModel === id;
-          const downloading = dl.active && dl.model === id;
-          const last = idx === arr.length - 1;
-          return (
-            <View
-              key={id}
-              style={[
-                styles.modelRow,
-                !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: p.line },
-              ]}
-            >
-              <Pressable
-                onPress={() => void updateSettings({ whisperModel: id })}
-                style={styles.modelLeft}
-                accessibilityRole="radio"
-                accessibilityState={{ selected }}
-              >
-                <Ionicons
-                  name={selected ? 'radio-button-on' : 'radio-button-off'}
-                  size={18}
-                  color={selected ? p.ink : p.faint}
-                />
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.bodyText, { color: p.ink }]}>{WHISPER_MODELS[id].label}</Text>
-                  <Text style={[styles.smallText, { color: have ? p.ok : p.faint, marginTop: 2 }]}>
-                    {downloading ? (
-                      <>
-                        Downloading <Text style={styles.monoText}>{Math.round(dl.progress * 100)}%</Text>
-                      </>
-                    ) : have ? (
-                      'Downloaded'
-                    ) : (
-                      'Not downloaded'
-                    )}
-                  </Text>
-                  {downloading ? (
-                    <View style={[styles.progressTrack, { backgroundColor: p.panelHi }]}>
-                      <View
-                        style={[
-                          styles.progressFill,
-                          { width: `${Math.round(dl.progress * 100)}%`, backgroundColor: p.ink },
-                        ]}
-                      />
-                    </View>
-                  ) : null}
-                </View>
-              </Pressable>
-              {have ? (
-                <Pressable
-                  onPress={() => {
-                    deleteModel(id);
-                    force((n) => n + 1);
-                  }}
-                  hitSlop={10}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Delete ${id} model`}
-                >
-                  <Ionicons name="trash-outline" size={18} color={p.faint} />
-                </Pressable>
-              ) : (
-                <Pressable
-                  onPress={async () => {
-                    await updateSettings({ whisperModel: id });
-                    if (await downloadModel(id)) void retryAll();
-                  }}
-                  disabled={dl.active}
-                  hitSlop={10}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Download ${id} model`}
-                >
-                  <Ionicons
-                    name="cloud-download-outline"
-                    size={20}
-                    color={dl.active ? p.faint : p.ink}
-                  />
-                </Pressable>
-              )}
-            </View>
-          );
-        })}
-        {dl.error ? <Text style={[styles.smallText, { color: p.danger, marginTop: 8 }]}>{dl.error}</Text> : null}
-      </Panel>
-
-      {/* 6. Recording */}
-      <Label style={styles.sectionLabel}>Recording</Label>
-      <Panel>
-        <Label style={styles.fieldLabel}>Stop after silence</Label>
-        <View style={styles.chipRow}>
-          {[2, 3, 4, 6, 8].map((n) => (
-            <Chip
-              key={n}
-              label={`${n}s`}
-              active={s.silenceSeconds === n}
-              onPress={() => void updateSettings({ silenceSeconds: n })}
-            />
-          ))}
-        </View>
-
-        <Label style={styles.fieldLabel}>Delete audio after (days, 0 = never)</Label>
-        <TextInput
-          value={retention}
-          onChangeText={setRetention}
-          onEndEditing={() => {
-            const n = Math.max(0, Math.min(3650, parseInt(retention, 10) || 0));
-            setRetention(String(n));
-            void updateSettings({ audioRetentionDays: n });
-          }}
-          keyboardType="number-pad"
-          style={[inputStyle, { width: 100 }]}
-        />
-      </Panel>
-
-      {/* 7. Evening digest */}
-      <Label style={styles.sectionLabel}>Evening digest</Label>
-      <Panel>
-        <View style={styles.panelRowBetween}>
-          <Text style={[styles.smallText, { color: p.muted, flex: 1, paddingRight: SPACE[3] }]}>
-            Daily summary notification with today’s counts and the top recurring thought.
-          </Text>
-          <Switch
-            value={s.digestEnabled}
-            trackColor={{ false: p.lineStrong, true: p.ok }}
-            onValueChange={async (v) => {
-              if (v && !(await ensureNotificationPermission())) {
-                Alert.alert(
-                  'Notifications are off',
-                  'Allow notifications for Idea Bucket in Android settings to get the digest.',
-                );
-                return;
-              }
-              await updateSettings({ digestEnabled: v });
-              void rescheduleDigest();
-            }}
-          />
-        </View>
-        <Label style={styles.fieldLabel}>Time (24h, HH:MM)</Label>
-        <TextInput
-          value={digestTime}
-          onChangeText={setDigestTime}
-          onEndEditing={async () => {
-            const m = digestTime.trim().match(/^(\d{1,2})[:.](\d{2})$/);
-            const h = m ? Number(m[1]) : NaN;
-            const min = m ? Number(m[2]) : NaN;
-            if (!m || h > 23 || min > 59) {
-              setDigestTime(`${String(s.digestHour).padStart(2, '0')}:${String(s.digestMinute).padStart(2, '0')}`);
-              return;
-            }
-            await updateSettings({ digestHour: h, digestMinute: min });
-            if (s.digestEnabled) await ensureNotificationPermission();
-            void rescheduleDigest();
-          }}
-          keyboardType="numbers-and-punctuation"
-          style={[inputStyle, { width: 100 }]}
-        />
-      </Panel>
-
-      {/* 8. Storage */}
-      <Label style={styles.sectionLabel}>Storage</Label>
-      <Panel>
+      {/* 7. Storage */}
+      <Section title="Storage">
         <Row>
           <Text style={[styles.smallText, { color: p.muted }]}>Audio recordings</Text>
           <Text style={[styles.monoText, { color: p.ink }]}>
@@ -705,11 +680,10 @@ export default function SettingsScreen() {
           />
         </View>
         {storageMsg ? <Text style={[styles.smallText, { color: p.ok, marginTop: 8 }]}>{storageMsg}</Text> : null}
-      </Panel>
+      </Section>
 
-      {/* 9. Backup */}
-      <Label style={styles.sectionLabel}>Backup</Label>
-      <Panel>
+      {/* 8. Backup */}
+      <Section title="Backup">
         <Text style={[styles.hintText, { color: p.muted }]}>
           Export everything (items, transcripts, settings; not audio, not your API key) to JSON, or merge-import an earlier export.
         </Text>
@@ -748,20 +722,110 @@ export default function SettingsScreen() {
             {dataMsg.text}
           </Text>
         ) : null}
-      </Panel>
+      </Section>
+
+      {/* 9. Updates */}
+      <Section title="Updates">
+        <View style={styles.panelRowBetween}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.smallText, { color: p.ink }]}>
+              Current <Text style={styles.monoText}>v{upd.current} ({upd.currentCode})</Text>
+            </Text>
+            {upd.phase === 'none' ? (
+              <Text style={[styles.smallText, { color: p.ok, marginTop: 4 }]}>Up to date</Text>
+            ) : null}
+            {upd.phase === 'error' && upd.error ? (
+              <Text style={[styles.smallText, { color: p.danger, marginTop: 4 }]}>{upd.error}</Text>
+            ) : null}
+          </View>
+          <Button
+            label={upd.phase === 'checking' ? 'Checking' : 'Check for updates'}
+            variant="line"
+            size="sm"
+            loading={upd.phase === 'checking'}
+            disabled={upd.phase === 'checking' || upd.phase === 'downloading'}
+            onPress={() => void checkForUpdate({ force: true })}
+          />
+        </View>
+
+        {(upd.phase === 'available' || upd.phase === 'downloading' || upd.phase === 'installing') && upd.latest ? (
+          <View style={[styles.updateBox, { borderTopColor: p.line }]}>
+            <Text style={[styles.monoText, { color: p.ok }]}>
+              v{upd.latest.version} ({formatUpdateBytes(upd.latest.sizeBytes)})
+            </Text>
+            {upd.latest.notes.trim() ? (
+              <Text style={[styles.smallText, { color: p.muted, marginTop: 4 }]} numberOfLines={4}>
+                {upd.latest.notes.trim()}
+              </Text>
+            ) : null}
+            {upd.phase === 'downloading' || upd.phase === 'installing' ? (
+              <View style={[styles.progressTrack, { backgroundColor: p.line }]}>
+                <View
+                  style={[
+                    styles.progressFill,
+                    { width: `${Math.round(upd.progress * 100)}%`, backgroundColor: p.ok },
+                  ]}
+                />
+              </View>
+            ) : null}
+            <View style={styles.btnRow}>
+              <Button
+                label={
+                  upd.phase === 'downloading'
+                    ? `Downloading ${Math.round(upd.progress * 100)}%`
+                    : upd.phase === 'installing'
+                      ? 'Installing'
+                      : 'Download & install'
+                }
+                variant="solid"
+                size="sm"
+                loading={upd.phase === 'downloading' || upd.phase === 'installing'}
+                disabled={upd.phase === 'downloading' || upd.phase === 'installing'}
+                onPress={() => void downloadAndInstall()}
+              />
+            </View>
+            <Text style={[styles.hintText, { color: p.faint, marginTop: 8 }]}>
+              Android asks once to allow installs from Idea Bucket.
+            </Text>
+          </View>
+        ) : null}
+      </Section>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   pageTitle: {
-    fontFamily: FONTS.display,
+    fontFamily: FONTS.serif,
     fontSize: 30,
+    letterSpacing: -0.5,
+    marginBottom: SPACE[3],
+  },
+  section: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: SPACE[4],
+    paddingBottom: SPACE[5],
+  },
+  sectionTitle: {
+    marginBottom: SPACE[3],
+  },
+  segmented: {
+    flexDirection: 'row',
+    borderWidth: 1,
+    borderRadius: RADIUS.sm,
+    padding: 2,
     marginBottom: SPACE[2],
   },
-  sectionLabel: {
-    marginTop: SPACE[5],
-    marginBottom: SPACE[2],
+  segBtn: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 8,
+    borderRadius: RADIUS.xs,
+  },
+  segText: {
+    fontFamily: FONTS.medium,
+    fontSize: 13,
   },
   fieldLabel: {
     marginTop: SPACE[3],
@@ -793,10 +857,6 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.mono,
     fontSize: 12,
   },
-  monoBoldText: {
-    fontFamily: FONTS.monoBold,
-    fontSize: 12,
-  },
   previewStatsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -811,8 +871,10 @@ const styles = StyleSheet.create({
     marginBottom: SPACE[2],
   },
   input: {
-    borderBottomWidth: 1,
-    paddingVertical: 8,
+    borderWidth: 1,
+    borderRadius: RADIUS.sm,
+    paddingHorizontal: SPACE[3],
+    paddingVertical: 9,
     fontFamily: FONTS.regular,
     fontSize: 15,
   },
@@ -834,19 +896,19 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   progressTrack: {
-    height: 4,
-    borderRadius: 2,
+    height: 3,
+    borderRadius: RADIUS.xs,
     marginTop: SPACE[2],
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
-    borderRadius: 2,
+    borderRadius: RADIUS.xs,
   },
   previewBox: {
     marginTop: SPACE[3],
     padding: SPACE[3],
-    borderRadius: RADIUS.md,
+    borderRadius: RADIUS.lg,
     borderWidth: 1,
   },
   previewItem: {

@@ -2,35 +2,45 @@ import { useColorScheme } from 'react-native';
 import type { ItemType } from '../core/types';
 import { TOKENS, TYPE_COLORS } from '../core/design';
 
+import { useSettings } from '../services/settingsService';
+
 /**
- * Idea Bucket v2 design system ("Signal").
- * Editorial front-page layout (carbon / chalk, hairline rules, monospace timestamps, one red
- * on-air "tally") with a spectrum of signal colours for item types. Tokens live in
+ * Design system "Paper": a broadsheet on cream paper (see docs/DESIGN.md). Tokens live in
  * src/core/design.ts so the website uses exactly the same values.
  */
 export type Palette = { [K in keyof typeof TOKENS.dark]: string };
 
-export function usePalette(): Palette {
-  return useColorScheme() === 'light' ? TOKENS.light : TOKENS.dark;
+export function useIsDark(): boolean {
+  const scheme = useColorScheme();
+  const { appearance } = useSettings();
+  if (appearance === 'night') return true;
+  if (appearance === 'paper') return false;
+  return scheme === 'dark';
 }
 
-export function useIsDark(): boolean {
-  return useColorScheme() !== 'light';
+export function usePalette(): Palette {
+  return useIsDark() ? TOKENS.dark : TOKENS.light;
 }
 
 export const FONTS = {
+  /** sans: chrome only (tabs, buttons, labels, settings) */
   regular: 'HankenGrotesk_400Regular',
   medium: 'HankenGrotesk_500Medium',
   semibold: 'HankenGrotesk_600SemiBold',
-  bold: 'HankenGrotesk_700Bold',
-  black: 'HankenGrotesk_800ExtraBold',
-  /** display serif: screen titles and the wordmark only */
-  display: 'Gloock_400Regular',
+  bold: 'HankenGrotesk_600SemiBold',
+  black: 'HankenGrotesk_600SemiBold',
+  /** serif: everything editorial (titles, item text, transcripts) */
+  serif: 'SourceSerif4_400Regular',
+  serifMedium: 'SourceSerif4_500Medium',
+  serifSemibold: 'SourceSerif4_600SemiBold',
+  serifItalic: 'SourceSerif4_400Regular_Italic',
+  display: 'SourceSerif4_400Regular',
   mono: 'JetBrainsMono_500Medium',
-  monoBold: 'JetBrainsMono_700Bold',
+  monoBold: 'JetBrainsMono_500Medium',
 } as const;
 
-export const RADIUS = { xs: 2, sm: 4, md: 8, lg: 12, pill: 999 } as const;
+/** Print: square controls and tags, cards at most 8. `pill` is kept only for round things like the record dot. */
+export const RADIUS = { xs: 0, sm: 2, md: 4, lg: 8, pill: 999 } as const;
 export const SPACE = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 12: 48 } as const;
 
 /** Spring and timing presets for Reanimated. Use these everywhere so motion feels like one system. */

@@ -11,17 +11,15 @@ export function getInitialTheme(): ThemeMode {
   } catch {
     // ignore storage errors
   }
-  if (typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: light)').matches) {
-    return 'light';
-  }
-  return 'dark';
+  // Paper is the default; night only when chosen
+  return 'light';
 }
 
 export function applyThemeClass(theme: ThemeMode): void {
   document.documentElement.dataset.theme = theme;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute('content', theme === 'light' ? '#f6f4f2' : '#121211');
+    meta.setAttribute('content', theme === 'light' ? '#fdfcf3' : '#141413');
   }
 }
 

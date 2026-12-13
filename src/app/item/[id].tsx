@@ -11,7 +11,7 @@ import { emptyState } from '../../core/vault';
 import * as repo from '../../db/repo';
 import { Button, Chip, ItemRow, Label, SectionHeader, TypeIcon } from '../../ui/components';
 import { useQuery } from '../../ui/hooks';
-import { FONTS, SPACE, TYPE_META, usePalette, useTypeColor } from '../../ui/theme';
+import { FONTS, RADIUS, SPACE, TYPE_META, usePalette, useTypeColor } from '../../ui/theme';
 
 export default function ItemDetail() {
   const p = usePalette();
@@ -108,6 +108,8 @@ export default function ItemDetail() {
     <ScrollView
       style={{ flex: 1, backgroundColor: p.bg }}
       contentContainerStyle={{ paddingBottom: insets.bottom + SPACE[12] }}
+      showsVerticalScrollIndicator={false}
+      decelerationRate="normal"
       keyboardShouldPersistTaps="handled"
     >
       <Stack.Screen options={{ title: TYPE_META[item.type].label }} />
@@ -137,9 +139,9 @@ export default function ItemDetail() {
           value={text}
           onChangeText={setText}
           multiline
-          placeholder="Item text…"
+          placeholder="Item text"
           placeholderTextColor={p.faint}
-          style={[styles.heroInput, { color: p.ink, borderBottomColor: p.lineStrong }]}
+          style={[styles.heroInput, { color: p.ink, backgroundColor: p.panel, borderColor: p.lineStrong }]}
         />
 
         <Label style={styles.fieldLabel}>Type</Label>
@@ -163,7 +165,7 @@ export default function ItemDetail() {
               onChangeText={setPerson}
               placeholder="None"
               placeholderTextColor={p.faint}
-              style={[styles.lineInput, { color: p.ink, borderBottomColor: p.lineStrong }]}
+              style={[styles.lineInput, { color: p.ink, backgroundColor: p.panel, borderColor: p.lineStrong }]}
             />
           </View>
           <View style={styles.col}>
@@ -175,7 +177,7 @@ export default function ItemDetail() {
               placeholderTextColor={p.faint}
               autoCapitalize="none"
               autoCorrect={false}
-              style={[styles.lineInput, styles.monoInput, { color: p.ink, borderBottomColor: p.lineStrong }]}
+              style={[styles.lineInput, styles.monoInput, { color: p.ink, backgroundColor: p.panel, borderColor: p.lineStrong }]}
             />
           </View>
         </View>
@@ -191,7 +193,7 @@ export default function ItemDetail() {
           />
           <Button
             label="Save changes"
-            variant="solid"
+            variant="tally"
             size="sm"
             disabled={!dirty}
             onPress={() => void save()}
@@ -283,12 +285,14 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   heroInput: {
-    fontFamily: FONTS.semibold,
-    fontSize: 20,
-    lineHeight: 28,
+    fontFamily: FONTS.serifMedium,
+    fontSize: 21,
+    lineHeight: 29,
+    paddingHorizontal: SPACE[3],
     paddingVertical: SPACE[2],
-    borderBottomWidth: 1,
-    minHeight: 68,
+    borderWidth: 1,
+    borderRadius: RADIUS.sm,
+    minHeight: 72,
   },
   fieldLabel: {
     marginTop: SPACE[4],
@@ -305,7 +309,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   lineInput: {
-    borderBottomWidth: 1,
+    borderWidth: 1,
+    borderRadius: RADIUS.sm,
+    paddingHorizontal: SPACE[3],
     paddingVertical: 8,
     fontFamily: FONTS.regular,
     fontSize: 15,
@@ -321,8 +327,8 @@ const styles = StyleSheet.create({
     marginTop: SPACE[5],
   },
   emptySmall: {
-    fontFamily: FONTS.regular,
-    fontSize: 13,
+    fontFamily: FONTS.serif,
+    fontSize: 14,
     padding: SPACE[4],
   },
   sourceRow: {
@@ -331,9 +337,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   excerptText: {
-    fontFamily: FONTS.regular,
-    fontSize: 14,
-    lineHeight: 20,
+    fontFamily: FONTS.serif,
+    fontSize: 15,
+    lineHeight: 22,
   },
   transcriptToggle: {
     flexDirection: 'row',
@@ -346,9 +352,9 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   fullTranscript: {
-    fontFamily: FONTS.regular,
-    fontSize: 13,
-    lineHeight: 19,
+    fontFamily: FONTS.serif,
+    fontSize: 14,
+    lineHeight: 21,
     marginTop: SPACE[2],
     paddingLeft: SPACE[3],
     borderLeftWidth: 2,
