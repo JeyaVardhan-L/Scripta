@@ -3,7 +3,7 @@ import { Resvg } from '@resvg/resvg-js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { logoSvg } from '../src/core/logo';
 
-const PAPER = '#ececea';
+const PAPER = '#e6e3dc';
 const INK = '#161616';
 
 function png(svg: string, width: number, file: string) {

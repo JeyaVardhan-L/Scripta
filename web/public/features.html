@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scripta: spoken words fly away, written ones stay</title>
 <meta name="description" content="Speak a thought and Scripta writes it down: transcribed on your phone, sorted into tasks, calls, ideas and things to remember, and kept in sync with your computer, encrypted.">
-<meta name="theme-color" content="#ececea">
+<meta name="theme-color" content="#e6e3dc">
 <link rel="icon" href="favicon-2.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,17 +13,17 @@
 <style>
 /* Hallmark · shape: feature stack · scope: page · theme: custom (Linen: woven grey-white cloth, black cloth at night, ink, hairlines, one red, Source Serif 4 + Hanken Grotesk) · signature: the record dot peeling into a note */
 :root {
-  --bg: #ececea;
-  --panel: #f6f6f4;
+  --bg: #e6e3dc;
+  --panel: #efede7;
   --panel-hi: #e3e3e0;
-  --line: #d5d5d1;
+  --line: #cdc9bf;
   --line-strong: #b8b8b3;
   --ink: #161616;
   --muted: #58585a;
   --faint: #848482;
   --tally: #d4361e;
   --on-tally: #ffffff;
-  --tally-hover: color-mix(in srgb, #d4361e 88%, #ececea);
+  --tally-hover: color-mix(in srgb, #d4361e 88%, #e6e3dc);
   --serif: "Source Serif 4", ui-serif, Georgia, serif;
   --sans: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
@@ -33,8 +33,8 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0e0e0f;
-    --panel: #171718;
+    --bg: #121212;
+    --panel: #1b1b1b;
     --panel-hi: #202022;
     --line: rgba(255,255,255,.10);
     --line-strong: rgba(255,255,255,.22);
@@ -42,8 +42,8 @@
     --muted: #a3a3a0;
     --faint: #77777a;
     --tally: #ff4b4b;
-    --on-tally: #0e0e0f;
-    --tally-hover: color-mix(in srgb, #ff4b4b 88%, #0e0e0f);
+    --on-tally: #121212;
+    --tally-hover: color-mix(in srgb, #ff4b4b 88%, #121212);
     color-scheme: dark;
   }
   body::after {
@@ -67,7 +67,7 @@ body::after {
   inset: 0;
   pointer-events: none;
   background-image: url(texture-light.png);
-  background-size: 256px;
+  background-size: 320px;
 }
 a { color: inherit; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }

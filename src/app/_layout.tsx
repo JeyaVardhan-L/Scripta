@@ -107,7 +107,7 @@ export default function RootLayout() {
   );
 }
 
-const TEXTURE_LIGHT = require('../../assets/texture-light.png');
+const TEXTURE_LIGHT = require('../../assets/texture-light.png') // resolves the @2x file;
 const TEXTURE_DARK = require('../../assets/texture-dark.png');
 
 const styles = StyleSheet.create({
