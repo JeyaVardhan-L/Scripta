@@ -19,7 +19,7 @@ import * as repo from '../../db/repo';
 import { getApiKey, getSettings, updateSettings, useSettings } from '../../services/settingsService';
 import { useSyncStatus } from '../../services/syncService';
 import { useCapture } from '../../services/useCapture';
-import { isModelDownloaded } from '../../services/whisper';
+import { usableModel } from '../../services/whisper';
 import {
   Empty,
   ItemRow,
@@ -102,7 +102,7 @@ export default function CaptureScreen() {
 
   useEffect(() => {
     let alive = true;
-    getApiKey().then((k) => alive && setSetup({ model: isModelDownloaded(settings.whisperModel), key: !!k }));
+    getApiKey().then((k) => alive && setSetup({ model: usableModel(settings.whisperModel) !== null, key: !!k }));
     return () => {
       alive = false;
     };

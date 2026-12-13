@@ -1,7 +1,6 @@
-Idea Bucket is now Scripta: spoken words fly away, written ones stay.
+Fixes scrolling.
 
-- New look: grey-white linen by day, black cloth by night, with one red for recording.
-- The logo no longer disappears into the dark theme.
-- Swiping is calmer: a row only moves after a clear sideways drag, so scrolling no longer sends items to the trash. If one does go, tap Undo.
-- The record screen shows a live waveform of your voice.
-- Every settings page has a short guide on how to set it up.
+- Lists scroll again. Version 0.4.14 made every row grab your finger, so you could not scroll; sorry about that.
+- Swipes still need a clear sideways drag, and trashing still offers Undo.
+- New canvas texture: woven white cloth by day, black cloth by night.
+- If the speech model you picked is not downloaded yet, recordings use one you already have instead of waiting.

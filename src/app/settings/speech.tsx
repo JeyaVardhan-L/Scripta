@@ -10,6 +10,7 @@ import {
   downloadModel,
   getDownloadState,
   isModelDownloaded,
+  usableModel,
   onDownloadState,
   type DownloadState,
 } from '../../services/whisper';
@@ -143,6 +144,14 @@ export default function SpeechSettingsScreen() {
           );
         })}
         {dl.error ? <Text style={[styles.smallText, { color: p.danger, marginTop: 8 }]}>{dl.error}</Text> : null}
+        {(() => {
+          const using = usableModel(s.whisperModel);
+          return using && using !== s.whisperModel ? (
+            <Text style={[styles.smallText, { color: p.ink, marginTop: 8 }]}>
+              {`${s.whisperModel} is not downloaded yet, so ${using} is used until it is.`}
+            </Text>
+          ) : null;
+        })()}
         <Text style={[styles.hintText, { color: p.muted, marginTop: SPACE[2], marginBottom: 0 }]}>
           {'English-only models are faster and more accurate for English. Pick "base" if you speak other languages.'}
         </Text>

@@ -18,7 +18,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     package: 'com.jeyavardhan.ideabucket',
     versionCode,
     adaptiveIcon: {
-      backgroundColor: '#ececea',
+      backgroundColor: '#e6e3dc',
       foregroundImage: './assets/android-icon-foreground.png',
       backgroundImage: './assets/android-icon-background.png',
       monochromeImage: './assets/android-icon-monochrome.png',
@@ -36,7 +36,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-sqlite',
     'expo-secure-store',
     'expo-sharing',
-    ['expo-splash-screen', { backgroundColor: '#ececea', image: './assets/splash-icon.png', imageWidth: 120 }],
+    ['expo-splash-screen', { backgroundColor: '#e6e3dc', image: './assets/splash-icon.png', imageWidth: 120 }],
     'expo-background-task',
     ['expo-notifications', { color: '#d4361e' }],
     'expo-document-picker',

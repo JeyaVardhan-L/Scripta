@@ -41,7 +41,7 @@ function readPalette(): ResolvedPalette {
   const cs = getComputedStyle(document.documentElement);
   const g = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback;
   return {
-    bg: g('--bg', '#ececea'),
+    bg: g('--bg', '#e6e3dc'),
     ink: g('--ink', '#141413'),
     muted: g('--muted', '#5f5e58'),
     faint: g('--faint', '#86847c'),

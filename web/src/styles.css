@@ -1,14 +1,14 @@
 /* "Linen" tokens: same values as src/core/design.ts. Light linen is the default; black cloth is opt-in. */
 :root {
-  --bg: #ececea;
-  --panel: #f6f6f4;
-  --panel-hi: #e3e3e0;
-  --line: #d5d5d1;
-  --line-strong: #b8b8b3;
+  --bg: #e6e3dc;
+  --panel: #efede7;
+  --panel-hi: #dcd9d1;
+  --line: #cdc9bf;
+  --line-strong: #b0aca1;
   --scrim: rgba(20, 20, 19, 0.4);
-  --ink: #161616;
-  --muted: #58585a;
-  --faint: #848482;
+  --ink: #171614;
+  --muted: #5a5852;
+  --faint: #86837b;
   --tally: #d4361e;
   --on-tally: #ffffff;
   --ok: #2f7a3e;
@@ -34,9 +34,9 @@
 }
 
 :root[data-theme="dark"] {
-  --bg: #0e0e0f;
-  --panel: #171718;
-  --panel-hi: #202022;
+  --bg: #121212;
+  --panel: #1b1b1b;
+  --panel-hi: #242424;
   --line: rgba(255,255,255,0.10);
   --line-strong: rgba(255,255,255,0.22);
   --scrim: rgba(0, 0, 0, 0.55);
@@ -44,7 +44,7 @@
   --muted: #a3a3a0;
   --faint: #77777a;
   --tally: #ff4b4b;
-  --on-tally: #0e0e0f;
+  --on-tally: #121212;
   --ok: #7fbf86;
   --warn: #e0a43a;
   --danger: #ff7a6b;
@@ -89,14 +89,14 @@ body {
   transition: background-color 0.35s var(--ease), color 0.35s var(--ease);
 }
 
-/* Cloth: a faint woven tile laid over the whole page, above surfaces, below nothing interactive. */
+/* Canvas: a woven cotton tile laid over the whole page, above surfaces, below nothing interactive. */
 body::after {
   content: "";
   position: fixed;
   inset: 0;
   pointer-events: none;
   background-image: var(--texture);
-  background-size: 256px 256px;
+  background-size: 320px 320px;
   z-index: 2147483000;
 }
 

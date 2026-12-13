@@ -29,6 +29,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { describeDueDate, formatTime, localDateString } from '../core/dates';
 import type { Item, ItemType } from '../core/types';
+import { SWIPE } from './swipe';
 import { showUndo } from './UndoBar';
 import * as repo from '../db/repo';
 import { useSyncStatus } from '../services/syncService';
@@ -435,13 +436,11 @@ export const ItemRow = React.memo(function ItemRow({
     >
       <ReanimatedSwipeable
         ref={swipeRef}
-        // Calm swipes: a row only starts moving after a clear 40 px sideways drag (so vertical
-        // scrolling wins), drags at half speed, and must travel well past the action to act.
-        friction={2.4}
-        dragOffsetFromLeft={40}
-        dragOffsetFromRight={40}
-        leftThreshold={110}
-        rightThreshold={130}
+        friction={SWIPE.friction}
+        dragOffsetFromLeft={SWIPE.dragOffsetFromLeft}
+        dragOffsetFromRight={SWIPE.dragOffsetFromRight}
+        leftThreshold={SWIPE.leftThreshold}
+        rightThreshold={SWIPE.rightThreshold}
         overshootLeft={false}
         overshootRight={false}
         renderLeftActions={() => <SwipeActionLeft okColor={p.ok} onTally={p.onTally} done={done} />}
