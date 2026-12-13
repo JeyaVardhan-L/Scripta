@@ -6,7 +6,7 @@ import { logoShapes } from '../core/logo';
 export const Logo = memo(function Logo({ size, ink, mono }: { size: number; ink?: string; mono?: string }) {
   const shapes = logoShapes({ ink, mono });
   return (
-    <Svg width={size} height={size} viewBox="180 180 664 750" accessibilityLabel="App logo">
+    <Svg width={size} height={size} viewBox="140 160 744 760" accessibilityLabel="App logo">
       {shapes.map((s, i) => (
         <Path key={i} d={s.d} fill={s.fill} fillRule="evenodd" />
       ))}

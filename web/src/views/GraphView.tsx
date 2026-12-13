@@ -40,12 +40,12 @@ function readPalette(): ResolvedPalette {
     faint: g('--faint', '#70757c'),
     panel: g('--panel', '#1b1a19'),
     types: {
-      task: g('--t-task', '#4d9cff'),
-      call: g('--t-call', '#8dff55'),
-      delegate: g('--t-delegate', '#ffa828'),
-      idea: g('--t-idea', '#ffe22a'),
-      learn: g('--t-learn', '#26f2d5'),
-      remember: g('--t-remember', '#e962bf'),
+      task: g('--t-task', '#c9c6c0'),
+      call: g('--t-call', '#c9c6c0'),
+      delegate: g('--t-delegate', '#c9c6c0'),
+      idea: g('--t-idea', '#c9c6c0'),
+      learn: g('--t-learn', '#c9c6c0'),
+      remember: g('--t-remember', '#c9c6c0'),
     },
   };
 }

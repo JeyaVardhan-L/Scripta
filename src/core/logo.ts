@@ -1,13 +1,14 @@
 /**
- * The app mark: one solid, faceted owl, front on and symmetric. Hexagon eyes and two chevron
- * feather cuts are holes (even-odd fill), and a red diamond beak is the only accent.
- * It does not depend on the app's name. Geometry is defined once here (viewBox 0 0 1024 1024) and
- * rendered by the app (react-native-svg), the website and the icon generator (scripts/make-icons.ts).
+ * The app mark: an owl's face built from circles and two smooth curves. One solid shape with
+ * the eyes and beak cut out (even-odd fill), solid pupils inside the eyes, and the beak filled
+ * with the red accent. It does not depend on the app's name. Geometry is defined once here
+ * (viewBox 0 0 1024 1024) and rendered by the app (react-native-svg), the website and the icon
+ * generator (scripts/make-icons.ts).
  */
 export type LogoShape = { kind: 'path'; d: string; fill: string };
 
 export interface LogoOptions {
-  /** one colour for everything, the beak included (Android monochrome icon) */
+  /** one colour for everything (Android monochrome icon); the beak stays a cut-out */
   mono?: string;
   /** colour of the owl, default chalk */
   ink?: string;
@@ -15,53 +16,39 @@ export interface LogoOptions {
   accent?: string;
 }
 
-type Pt = readonly [number, number];
-const ring = (p: readonly Pt[]) => 'M' + p.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(' L') + ' Z';
-const mirror = (p: readonly Pt[]): Pt[] => p.map(([x, y]) => [1024 - x, y] as const);
-/** left half from the top centre down to the bottom centre; returns the closed outline */
-const symmetric = (left: readonly Pt[]): Pt[] => [...left, ...mirror(left).reverse().slice(1, -1)];
-const hexagon = (cx: number, cy: number, r: number): Pt[] =>
-  Array.from({ length: 6 }, (_, k) => {
-    const a = (Math.PI / 3) * k;
-    return [cx + r * Math.cos(a), cy + r * Math.sin(a)] as const;
-  });
-const diamond = (cx: number, cy: number, hw: number, hh: number): Pt[] => [
-  [cx, cy - hh],
-  [cx + hw, cy],
-  [cx, cy + hh],
-  [cx - hw, cy],
-];
+const circle = (cx: number, cy: number, r: number) =>
+  `M ${cx - r} ${cy} A ${r} ${r} 0 1 0 ${cx + r} ${cy} A ${r} ${r} 0 1 0 ${cx - r} ${cy} Z`;
+
+/** Tunable geometry, kept in one place. */
+export const OWL = {
+  eyeX: 150, // eye centre distance from the middle
+  eyeY: 532,
+  eyeR: 122,
+  pupilR: 74,
+  pupilIn: 0,
+  beakTop: 594,
+  beakBottom: 724,
+  beakW: 30,
+};
 
 export function logoShapes(o: LogoOptions = {}): LogoShape[] {
   const ink = o.mono ?? o.ink ?? '#f6f4f2';
-  const accent = o.mono ?? o.accent ?? '#ff4b4b';
-  const body = symmetric([
-    [512, 340],
-    [282, 214],
-    [304, 396],
-    [214, 520],
-    [236, 700],
-    [362, 846],
-    [512, 914],
-  ]);
-  const eyeL = hexagon(406, 494, 76);
-  const eyeR = mirror(eyeL);
-  // chevron feather cuts across the chest
-  const chevron = (y: number, x0: number, depth: number, t: number): Pt[] => [
-    [x0, y],
-    [512, y + depth],
-    [1024 - x0, y],
-    [1024 - x0, y + t],
-    [512, y + depth + t],
-    [x0, y + t],
+  const accent = o.accent ?? '#ff4b4b';
+  const { eyeX, eyeY, eyeR, pupilR, pupilIn, beakTop, beakBottom, beakW } = OWL;
+  // ear tufts, a V brow between them (a focused, serious face), full cheeks and a pointed chin
+  const head =
+    'M 214 176 C 300 250 410 322 512 388 C 614 322 724 250 810 176 ' +
+    'C 852 274 868 380 868 488 C 868 690 726 846 512 900 C 298 846 156 690 156 488 ' +
+    'C 156 380 172 274 214 176 Z';
+  const beak =
+    `M 512 ${beakTop} C ${512 + beakW} ${beakTop + 30} ${512 + beakW * 0.8} ${beakTop + 70} 512 ${beakBottom} ` +
+    `C ${512 - beakW * 0.8} ${beakTop + 70} ${512 - beakW} ${beakTop + 30} 512 ${beakTop} Z`;
+  const shapes: LogoShape[] = [
+    { kind: 'path', d: [head, circle(512 - eyeX, eyeY, eyeR), circle(512 + eyeX, eyeY, eyeR), beak].join(' '), fill: ink },
+    { kind: 'path', d: circle(512 - eyeX + pupilIn, eyeY, pupilR) + ' ' + circle(512 + eyeX - pupilIn, eyeY, pupilR), fill: ink },
   ];
-  const cut1 = chevron(668, 292, 70, 24);
-  const cut2 = chevron(756, 344, 56, 22);
-  return [
-    { kind: 'path', d: [body, eyeL, eyeR, cut1, cut2].map(ring).join(' '), fill: ink },
-    { kind: 'path', d: ring(diamond(406, 500, 24, 24)) + ' ' + ring(diamond(618, 500, 24, 24)), fill: ink },
-    { kind: 'path', d: ring(diamond(512, 566, 34, 64)), fill: accent },
-  ];
+  if (!o.mono) shapes.push({ kind: 'path', d: beak, fill: accent });
+  return shapes;
 }
 
 export function logoSvg(o: LogoOptions & { background?: string; size?: number; scale?: number } = {}): string {

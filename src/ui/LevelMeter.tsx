@@ -11,28 +11,12 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import { SPECTRUM } from '../core/design';
 import { FONTS, RADIUS, usePalette } from './theme';
 
 const SEGMENTS = 28;
 const TALLY_START = 23; // last 5 segments are tally red
-const BODY_COLORS = [
-  SPECTRUM[7], // violet
-  SPECTRUM[6], // blue
-  SPECTRUM[5], // cyan
-  SPECTRUM[4], // green
-  SPECTRUM[3], // yellow
-  SPECTRUM[2], // amber
-  SPECTRUM[1], // orange
-] as const;
-
-function segmentColor(index: number, tally: string): string {
-  if (index >= TALLY_START) return tally;
-  const bucket = Math.min(
-    BODY_COLORS.length - 1,
-    Math.floor((index / TALLY_START) * BODY_COLORS.length),
-  );
-  return BODY_COLORS[bucket] ?? SPECTRUM[4];
+function segmentColor(index: number, tally: string, ink: string): string {
+  return index >= TALLY_START ? tally : ink;
 }
 
 interface SegmentProps {
@@ -131,7 +115,7 @@ export function LevelMeter({ level, active }: { level: number; active: boolean }
               key={`L-${i}`}
               index={i}
               rowScale={1}
-              color={segmentColor(i, p.tally)}
+              color={segmentColor(i, p.tally, p.ink)}
               levelSv={levelSv}
               peakSv={peakSv}
               activeSv={activeSv}
@@ -148,7 +132,7 @@ export function LevelMeter({ level, active }: { level: number; active: boolean }
               key={`R-${i}`}
               index={i}
               rowScale={0.94}
-              color={segmentColor(i, p.tally)}
+              color={segmentColor(i, p.tally, p.ink)}
               levelSv={levelSv}
               peakSv={peakSv}
               activeSv={activeSv}

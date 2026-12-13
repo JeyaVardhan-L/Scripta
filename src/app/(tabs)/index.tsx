@@ -25,7 +25,6 @@ import {
   Empty,
   ItemRow,
   SectionHeader,
-  StripeAccent,
   UpdateBanner,
   formatSyncStrap,
 } from '../../ui/components';
@@ -142,7 +141,6 @@ export default function CaptureScreen() {
           <Text style={[styles.masthead, { color: p.ink }]} numberOfLines={1} adjustsFontSizeToFit>
             Idea Bucket
           </Text>
-          <StripeAccent size="md" />
         </View>
 
         <View style={styles.strapRow}>

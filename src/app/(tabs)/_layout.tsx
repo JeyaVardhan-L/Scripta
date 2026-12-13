@@ -9,7 +9,6 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from 'react-native-reanimated';
-import { SPECTRUM } from '../../core/design';
 import { FONTS, MOTION, usePalette } from '../../ui/theme';
 
 const TAB_ICONS: Record<string, { active: keyof typeof Ionicons.glyphMap; idle: keyof typeof Ionicons.glyphMap; label: string }> = {
@@ -61,11 +60,7 @@ function SignalTabBar({ state, descriptors, emitter, navigateToTab, insets }: Bo
     >
       {tabWidth > 0 ? (
         <Animated.View style={[styles.indicatorWrap, indicatorStyle]}>
-          <View style={styles.spectrumBar}>
-            {SPECTRUM.map((c) => (
-              <View key={c} style={{ flex: 1, height: 2, backgroundColor: c }} />
-            ))}
-          </View>
+          <View style={[styles.spectrumBar, { backgroundColor: p.tally }]} />
         </Animated.View>
       ) : null}
 
