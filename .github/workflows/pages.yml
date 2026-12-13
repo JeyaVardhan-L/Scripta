@@ -34,6 +34,8 @@ jobs:
         run: npm ci
       - name: Build
         working-directory: web
+        env:
+          PAGES_BASE: /${{ github.event.repository.name }}/
         run: npm run build
       - name: SPA fallback
         run: cp web/dist/index.html web/dist/404.html

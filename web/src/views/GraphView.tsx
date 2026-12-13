@@ -1,13 +1,10 @@
 import { forceX, forceY } from 'd3-force';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import ForceGraph2D, {
-  type ForceGraphMethods,
-  type LinkObject,
-  type NodeObject,
-} from 'react-force-graph-2d';
+import ForceGraph2D, { type ForceGraphMethods, type LinkObject, type NodeObject } from 'react-force-graph-2d';
 import type { GraphEdge, GraphNode } from '@core/graph';
 import { ITEM_TYPES, type ItemType } from '@core/types';
 import type { VaultState } from '@core/vault';
+import { Guide } from '../components/Guide';
 import { graphOf } from '../data/store';
 import { TYPE_META } from '../lib/format';
 import type { ThemeMode } from '../lib/theme';
@@ -33,16 +30,23 @@ interface ResolvedPalette {
   types: Record<ItemType, string>;
 }
 
+const GRAPH_GUIDE_STEPS = [
+  'Items connect when they share a person (dashed lines to ring nodes), come from the same voice recording (small hub nodes), were linked by AI, or share similar words.',
+  'Drag the background to pan, drag any node to move it, scroll or pinch to zoom, and click Fit in the Filters panel to frame the whole graph.',
+  'Use the Filters panel to show or hide item types, completed items, and people, or adjust the Similarity slider to control word-overlap links.',
+  'Hover a node to highlight its connections and preview its text. Click an item node to open and edit it, or click a person node to centre on them.',
+] as const;
+
 function readPalette(): ResolvedPalette {
   const cs = getComputedStyle(document.documentElement);
   const g = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback;
   return {
-    bg: g('--bg', '#fdfcf3'),
+    bg: g('--bg', '#ececea'),
     ink: g('--ink', '#141413'),
     muted: g('--muted', '#5f5e58'),
     faint: g('--faint', '#86847c'),
     lineStrong: g('--line-strong', '#c9c7bb'),
-    tally: g('--tally', '#ffc500'),
+    tally: g('--tally', '#d4361e'),
     panel: g('--panel', '#ffffff'),
     types: {
       task: g('--t-task', '#3d3c37'),
@@ -301,12 +305,7 @@ export function GraphView({ state, theme, selectedItemId = null, onSelectItem }:
         const metrics = ctx.measureText(label);
         const padX = 3 / globalScale;
         const padY = 1.5 / globalScale;
-        ctx.fillRect(
-          x - metrics.width / 2 - padX,
-          labelY - padY,
-          metrics.width + padX * 2,
-          fontSize + padY * 2,
-        );
+        ctx.fillRect(x - metrics.width / 2 - padX, labelY - padY, metrics.width + padX * 2, fontSize + padY * 2);
         ctx.fillStyle = palette.ink;
         ctx.fillText(label, x, labelY);
       }
@@ -316,18 +315,15 @@ export function GraphView({ state, theme, selectedItemId = null, onSelectItem }:
     [hoveredNodeId, isNodeHighlighted, palette, selectedItemId],
   );
 
-  const nodePointerAreaPaint = useCallback(
-    (node: FgNode, paintColor: string, ctx: CanvasRenderingContext2D) => {
-      const x = node.x ?? 0;
-      const y = node.y ?? 0;
-      const r = (node.kind === 'capture' ? 2.5 : nodeRadius(node.weight)) + 4;
-      ctx.fillStyle = paintColor;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-    },
-    [],
-  );
+  const nodePointerAreaPaint = useCallback((node: FgNode, paintColor: string, ctx: CanvasRenderingContext2D) => {
+    const x = node.x ?? 0;
+    const y = node.y ?? 0;
+    const r = (node.kind === 'capture' ? 2.5 : nodeRadius(node.weight)) + 4;
+    ctx.fillStyle = paintColor;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }, []);
 
   const linkColor = useCallback(
     (link: FgLink) => {
@@ -341,10 +337,7 @@ export function GraphView({ state, theme, selectedItemId = null, onSelectItem }:
     [hoveredNodeId, isLinkHighlighted, palette],
   );
 
-  const linkLineDash = useCallback(
-    (link: FgLink): number[] | null => (link.kind === 'person' ? [4, 4] : null),
-    [],
-  );
+  const linkLineDash = useCallback((link: FgLink): number[] | null => (link.kind === 'person' ? [4, 4] : null), []);
 
   const linkDirectionalParticles = useCallback(
     (link: FgLink) => (isLinkHighlighted(link) ? 2 : 0),
@@ -354,180 +347,173 @@ export function GraphView({ state, theme, selectedItemId = null, onSelectItem }:
   const linkDirectionalParticleColor = useCallback(() => palette.ink, [palette.ink]);
 
   const hoveredNode = useMemo(
-    () => (hoveredNodeId ? graphData.nodes.find((n) => n.id === hoveredNodeId) ?? null : null),
+    () => (hoveredNodeId ? (graphData.nodes.find((n) => n.id === hoveredNodeId) ?? null) : null),
     [graphData.nodes, hoveredNodeId],
   );
 
   return (
-    <div ref={containerRef} className="ib-graph-viewport">
-      {graphData.nodes.length === 0 ? (
-        <div className="ib-graph-empty">
-          <div className="label">Graph is empty</div>
-          <p className="ib-empty-copy">
-            No items match the current graph filters. Enable more types or record items to see connections.
-          </p>
-        </div>
-      ) : (
-        <ForceGraph2D<GraphNode, GraphEdge>
-          ref={fgRef}
-          width={size.width}
-          height={size.height}
-          graphData={graphData}
-          backgroundColor={palette.bg}
-          nodeRelSize={1}
-          nodeCanvasObject={nodeCanvasObject}
-          nodePointerAreaPaint={nodePointerAreaPaint}
-          linkColor={linkColor}
-          linkWidth={(link) => (isLinkHighlighted(link) ? 1.6 : 1)}
-          linkLineDash={linkLineDash}
-          linkDirectionalParticles={linkDirectionalParticles}
-          linkDirectionalParticleSpeed={0.006}
-          linkDirectionalParticleWidth={2.2}
-          linkDirectionalParticleColor={linkDirectionalParticleColor}
-          d3AlphaDecay={0.028}
-          d3VelocityDecay={0.32}
-          cooldownTicks={180}
-          onNodeHover={(node) => {
-            setHoveredNodeId(node ? String(node.id ?? '') : null);
-          }}
-          onNodeClick={(node) => {
-            if (node.kind === 'item' && node.id) {
-              onSelectItem(String(node.id));
-            } else if (node.kind === 'person' && typeof node.x === 'number' && typeof node.y === 'number') {
-              fgRef.current?.centerAt(node.x, node.y, 350);
-            }
-          }}
-          onEngineStop={() => {
-            if (!didInitialFitRef.current && fgRef.current && graphData.nodes.length > 0) {
-              didInitialFitRef.current = true;
-              fgRef.current.zoomToFit(350, 48);
-            }
-          }}
-        />
-      )}
+    <div className="ib-graph-page">
+      <div className="ib-graph-header">
+        <h1 className="ib-page-title">Graph</h1>
+        <Guide view="graph" title="How this works" steps={GRAPH_GUIDE_STEPS} />
+      </div>
 
-      <div className={`ib-graph-panel ${panelOpen ? 'is-open' : 'is-collapsed'}`}>
-        <div className="ib-graph-panel-head">
-          <div className="ib-graph-title">
-            <span className="label">Graph</span>
-            <span className="ib-muted-meta mono">{graphData.nodes.length}</span>
+      <div ref={containerRef} className="ib-graph-viewport">
+        {graphData.nodes.length === 0 ? (
+          <div className="ib-graph-empty">
+            <div className="label">Graph is empty</div>
+            <p className="ib-empty-copy">
+              No items match the current graph filters. Enable more types or record items to see connections.
+            </p>
           </div>
-          <div className="ib-graph-panel-actions">
-            <button
-              type="button"
-              className="ib-text-link"
-              onClick={() => fgRef.current?.zoomToFit(350, 48)}
-            >
-              Fit
-            </button>
-            <button
-              type="button"
-              className="ib-text-link"
-              onClick={() => setPanelOpen((v) => !v)}
-              aria-expanded={panelOpen}
-            >
-              {panelOpen ? 'Hide' : 'Filters'}
-            </button>
+        ) : (
+          <ForceGraph2D<GraphNode, GraphEdge>
+            ref={fgRef}
+            width={size.width}
+            height={size.height}
+            graphData={graphData}
+            backgroundColor={palette.bg}
+            nodeRelSize={1}
+            nodeCanvasObject={nodeCanvasObject}
+            nodePointerAreaPaint={nodePointerAreaPaint}
+            linkColor={linkColor}
+            linkWidth={(link) => (isLinkHighlighted(link) ? 1.6 : 1)}
+            linkLineDash={linkLineDash}
+            linkDirectionalParticles={linkDirectionalParticles}
+            linkDirectionalParticleSpeed={0.006}
+            linkDirectionalParticleWidth={2.2}
+            linkDirectionalParticleColor={linkDirectionalParticleColor}
+            d3AlphaDecay={0.028}
+            d3VelocityDecay={0.32}
+            cooldownTicks={180}
+            onNodeHover={(node) => {
+              setHoveredNodeId(node ? String(node.id ?? '') : null);
+            }}
+            onNodeClick={(node) => {
+              if (node.kind === 'item' && node.id) {
+                onSelectItem(String(node.id));
+              } else if (node.kind === 'person' && typeof node.x === 'number' && typeof node.y === 'number') {
+                fgRef.current?.centerAt(node.x, node.y, 350);
+              }
+            }}
+            onEngineStop={() => {
+              if (!didInitialFitRef.current && fgRef.current && graphData.nodes.length > 0) {
+                didInitialFitRef.current = true;
+                fgRef.current.zoomToFit(350, 48);
+              }
+            }}
+          />
+        )}
+
+        <div className={`ib-graph-panel ${panelOpen ? 'is-open' : 'is-collapsed'}`}>
+          <div className="ib-graph-panel-head">
+            <div className="ib-graph-title">
+              <span className="label">Graph</span>
+              <span className="ib-muted-meta mono">{graphData.nodes.length}</span>
+            </div>
+            <div className="ib-graph-panel-actions">
+              <button type="button" className="ib-text-link" onClick={() => fgRef.current?.zoomToFit(350, 48)}>
+                Fit
+              </button>
+              <button
+                type="button"
+                className="ib-text-link"
+                onClick={() => setPanelOpen((v) => !v)}
+                aria-expanded={panelOpen}
+              >
+                {panelOpen ? 'Hide' : 'Filters'}
+              </button>
+            </div>
           </div>
+
+          {panelOpen && (
+            <div className="ib-graph-panel-body">
+              <div className="ib-graph-types">
+                {ITEM_TYPES.map((t) => {
+                  const meta = TYPE_META[t];
+                  const active = enabledTypes.has(t);
+                  return (
+                    <button
+                      key={t}
+                      type="button"
+                      aria-pressed={active}
+                      className={`ib-chip ib-chip-xs ${active ? 'is-active' : ''}`}
+                      style={{ '--chip-color': `var(${meta.cssVar})` } as React.CSSProperties}
+                      onClick={() => toggleType(t)}
+                    >
+                      <span className="ib-chip-dot" aria-hidden="true" />
+                      <span>{meta.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="ib-graph-toggles">
+                <label className="ib-toggle-row">
+                  <input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} />
+                  <span>Show done</span>
+                </label>
+                <label className="ib-toggle-row">
+                  <input type="checkbox" checked={includePeople} onChange={(e) => setIncludePeople(e.target.checked)} />
+                  <span>Show people</span>
+                </label>
+              </div>
+
+              <label className="ib-slider-row">
+                <span className="ib-slider-head">
+                  <span>Similarity</span>
+                  <span className="mono">{similarThreshold.toFixed(2)}</span>
+                </span>
+                <input
+                  type="range"
+                  min={0.15}
+                  max={0.5}
+                  step={0.01}
+                  value={similarThreshold}
+                  onChange={(e) => setSimilarThreshold(Number(e.target.value))}
+                  className="ib-slider"
+                />
+              </label>
+
+              <div className="ib-graph-legend">
+                <span className="ib-legend-item">
+                  <span className="ib-legend-line is-related" aria-hidden="true" />
+                  Related
+                </span>
+                <span className="ib-legend-item">
+                  <span className="ib-legend-line is-together" aria-hidden="true" />
+                  Together
+                </span>
+                <span className="ib-legend-item">
+                  <span className="ib-legend-line is-person" aria-hidden="true" />
+                  Person
+                </span>
+                <span className="ib-legend-item">
+                  <span className="ib-legend-line is-similar" aria-hidden="true" />
+                  Similar
+                </span>
+                <span className="ib-legend-item">
+                  <span className="ib-person-ring" aria-hidden="true" />
+                  Person node
+                </span>
+              </div>
+            </div>
+          )}
         </div>
 
-        {panelOpen && (
-          <div className="ib-graph-panel-body">
-            <div className="ib-graph-types">
-              {ITEM_TYPES.map((t) => {
-                const meta = TYPE_META[t];
-                const active = enabledTypes.has(t);
-                return (
-                  <button
-                    key={t}
-                    type="button"
-                    aria-pressed={active}
-                    className={`ib-chip ib-chip-xs ${active ? 'is-active' : ''}`}
-                    style={{ '--chip-color': `var(${meta.cssVar})` } as React.CSSProperties}
-                    onClick={() => toggleType(t)}
-                  >
-                    <span className="ib-chip-dot" aria-hidden="true" />
-                    <span>{meta.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="ib-graph-toggles">
-              <label className="ib-toggle-row">
-                <input
-                  type="checkbox"
-                  checked={showDone}
-                  onChange={(e) => setShowDone(e.target.checked)}
-                />
-                <span>Show done</span>
-              </label>
-              <label className="ib-toggle-row">
-                <input
-                  type="checkbox"
-                  checked={includePeople}
-                  onChange={(e) => setIncludePeople(e.target.checked)}
-                />
-                <span>Show people</span>
-              </label>
-            </div>
-
-            <label className="ib-slider-row">
-              <span className="ib-slider-head">
-                <span>Similarity</span>
-                <span className="mono">{similarThreshold.toFixed(2)}</span>
-              </span>
-              <input
-                type="range"
-                min={0.15}
-                max={0.5}
-                step={0.01}
-                value={similarThreshold}
-                onChange={(e) => setSimilarThreshold(Number(e.target.value))}
-                className="ib-slider"
-              />
-            </label>
-
-            <div className="ib-graph-legend">
-              <span className="ib-legend-item">
-                <span className="ib-legend-line is-related" aria-hidden="true" />
-                Related
-              </span>
-              <span className="ib-legend-item">
-                <span className="ib-legend-line is-together" aria-hidden="true" />
-                Together
-              </span>
-              <span className="ib-legend-item">
-                <span className="ib-legend-line is-person" aria-hidden="true" />
-                Person
-              </span>
-              <span className="ib-legend-item">
-                <span className="ib-legend-line is-similar" aria-hidden="true" />
-                Similar
-              </span>
-              <span className="ib-legend-item">
-                <span className="ib-person-ring" aria-hidden="true" />
-                Person node
-              </span>
-            </div>
+        {hoveredNode && (
+          <div className="ib-graph-hover-bar" aria-live="polite">
+            <span
+              className="ib-linked-dot"
+              style={{
+                backgroundColor: hoveredNode.type ? `var(${TYPE_META[hoveredNode.type].cssVar})` : 'var(--ink)',
+              }}
+            />
+            <span className="ib-graph-hover-text">{hoveredNode.label}</span>
+            {hoveredNode.kind === 'item' && <span className="ib-graph-hover-hint">Click to edit</span>}
           </div>
         )}
       </div>
-
-      {hoveredNode && (
-        <div className="ib-graph-hover-bar" aria-live="polite">
-          <span
-            className="ib-linked-dot"
-            style={{
-              backgroundColor: hoveredNode.type
-                ? `var(${TYPE_META[hoveredNode.type].cssVar})`
-                : 'var(--ink)',
-            }}
-          />
-          <span className="ib-graph-hover-text">{hoveredNode.label}</span>
-          {hoveredNode.kind === 'item' && <span className="ib-graph-hover-hint">Click to edit</span>}
-        </div>
-      )}
     </div>
   );
 }

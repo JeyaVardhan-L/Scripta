@@ -31,6 +31,7 @@ import { useQuery } from '../../ui/hooks';
 import { LevelMeter } from '../../ui/LevelMeter';
 import { Logo } from '../../ui/Logo';
 import { FONTS, RADIUS, SPACE, usePalette } from '../../ui/theme';
+import { APP_NAME } from '../../core/brand';
 
 const WEEKDAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
@@ -154,7 +155,7 @@ export default function CaptureScreen() {
         <View style={styles.mastheadRow}>
           <Logo size={30} />
           <Text style={[styles.masthead, { color: p.ink }]} numberOfLines={1} adjustsFontSizeToFit>
-            Idea Bucket
+            {APP_NAME}
           </Text>
         </View>
 

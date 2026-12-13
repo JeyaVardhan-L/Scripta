@@ -14,7 +14,14 @@ import {
   type DownloadState,
 } from '../../services/whisper';
 import { Chip, Label } from '../../ui/components';
+import { Guide } from '../../ui/Guide';
 import { FONTS, RADIUS, SPACE, usePalette } from '../../ui/theme';
+
+const SPEECH_GUIDE_STEPS = [
+  'Tap the download icon beside a speech model once (Wi-Fi recommended). Whisper then transcribes your voice on the phone without internet.',
+  'English-only models are faster and more accurate for English; pick "base" if you speak other languages.',
+  'Recording stops automatically after the "Stop after silence" time, and "Delete audio after" cleans up old audio files while keeping transcripts.',
+] as const;
 
 export default function SpeechSettingsScreen() {
   const p = usePalette();
@@ -51,6 +58,7 @@ export default function SpeechSettingsScreen() {
       decelerationRate="normal"
       keyboardShouldPersistTaps="handled"
     >
+      <Guide id="speech" steps={SPEECH_GUIDE_STEPS} style={styles.guide} />
       <View style={styles.section}>
         <Label style={styles.sectionTitle}>Speech model</Label>
         <Text style={[styles.hintText, { color: p.muted }]}>
@@ -172,6 +180,9 @@ export default function SpeechSettingsScreen() {
 }
 
 const styles = StyleSheet.create({
+  guide: {
+    marginBottom: SPACE[4],
+  },
   section: {
     paddingBottom: SPACE[5],
   },

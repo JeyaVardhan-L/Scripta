@@ -19,7 +19,7 @@ export function applyThemeClass(theme: ThemeMode): void {
   document.documentElement.dataset.theme = theme;
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute('content', theme === 'light' ? '#fdfcf3' : '#141413');
+    meta.setAttribute('content', theme === 'light' ? '#ececea' : '#0e0e0f');
   }
 }
 

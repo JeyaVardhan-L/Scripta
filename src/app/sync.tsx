@@ -15,7 +15,16 @@ import {
   useSyncStatus,
 } from '../services/syncService';
 import { Button, Label, Panel } from '../ui/components';
+import { Guide } from '../ui/Guide';
 import { FONTS, RADIUS, SPACE, usePalette } from '../ui/theme';
+
+const SYNC_GUIDE_STEPS = [
+  'On GitHub, create an empty private repository, for example scripta_data.',
+  'Tap "Open GitHub token page". GitHub opens with the form prefilled: choose "Only select repositories", pick that repository, keep Contents set to Read and write, and create the token.',
+  'Enter your GitHub Owner, Repository, and token below, then tap "Save & sync".',
+  'To pair a computer, scan the QR code or tap "Copy link" or "Share link" and open that link on your computer.',
+  'Nothing else to do: phone and computer sync encrypted notes whenever they are online.',
+] as const;
 
 export default function SyncScreen() {
   const p = usePalette();
@@ -23,7 +32,7 @@ export default function SyncScreen() {
   const sync = useSyncStatus();
 
   const [owner, setOwner] = useState('JeyaVardhan-L');
-  const [repoName, setRepoName] = useState('idea_bucket_data');
+  const [repoName, setRepoName] = useState('scripta_data');
   const [token, setToken] = useState('');
   const [pairingLink, setPairingLink] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -79,10 +88,7 @@ export default function SyncScreen() {
     );
   };
 
-  const inputStyle = [
-    styles.input,
-    { color: p.ink, backgroundColor: p.panel, borderColor: p.lineStrong },
-  ];
+  const inputStyle = [styles.input, { color: p.ink, backgroundColor: p.panel, borderColor: p.lineStrong }];
 
   return (
     <ScrollView
@@ -96,6 +102,7 @@ export default function SyncScreen() {
       decelerationRate="normal"
       keyboardShouldPersistTaps="handled"
     >
+      <Guide id="sync" steps={SYNC_GUIDE_STEPS} />
       {sync.configured ? (
         <>
           <Panel>
@@ -137,13 +144,7 @@ export default function SyncScreen() {
                 disabled={sync.phase === 'syncing'}
                 onPress={() => void syncNow()}
               />
-              <Button
-                label="Disconnect"
-                variant="line"
-                size="sm"
-                danger
-                onPress={handleDisconnect}
-              />
+              <Button label="Disconnect" variant="line" size="sm" danger onPress={handleDisconnect} />
             </View>
           </Panel>
 
@@ -151,13 +152,7 @@ export default function SyncScreen() {
             <Panel style={styles.qrPanel}>
               <Label>Pair another browser</Label>
               <View style={styles.qrBox}>
-                <QRCode
-                  value={pairingLink}
-                  size={200}
-                  color="#121211"
-                  backgroundColor="#ffffff"
-                  quietZone={12}
-                />
+                <QRCode value={pairingLink} size={200} color="#121211" backgroundColor="#ffffff" quietZone={12} />
               </View>
               <Text style={[styles.qrCaption, { color: p.muted }]}>
                 Scan with your PC&apos;s camera or open the link on your PC once. That browser stays paired.
@@ -190,7 +185,7 @@ export default function SyncScreen() {
           <Label>Setup steps</Label>
           <View style={styles.steps}>
             <Text style={[styles.stepText, { color: p.ink }]}>
-              1. Create a private empty repo named {repoName.trim() || 'idea_bucket_data'} on GitHub.
+              1. Create a private empty repo named {repoName.trim() || 'scripta_data'} on GitHub.
             </Text>
             <Text style={[styles.stepText, { color: p.ink }]}>
               2. Create the token (fine-grained, only that repo, Contents read and write).
@@ -225,7 +220,7 @@ export default function SyncScreen() {
             onChangeText={setRepoName}
             autoCapitalize="none"
             autoCorrect={false}
-            placeholder="idea_bucket_data"
+            placeholder="scripta_data"
             placeholderTextColor={p.faint}
             style={inputStyle}
           />
@@ -254,9 +249,7 @@ export default function SyncScreen() {
         </Panel>
       )}
 
-      {msg ? (
-        <Text style={[styles.msgText, { color: msg.ok ? p.ok : p.danger }]}>{msg.text}</Text>
-      ) : null}
+      {msg ? <Text style={[styles.msgText, { color: msg.ok ? p.ok : p.danger }]}>{msg.text}</Text> : null}
     </ScrollView>
   );
 }

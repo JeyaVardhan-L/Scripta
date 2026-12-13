@@ -11,7 +11,9 @@ import { kvStore, subscribe as onDbChange } from '../db/database';
 import * as repo from '../db/repo';
 
 /** Public website (GitHub Pages) that opens the same encrypted vault. */
-export const SITE_URL = 'https://jeyavardhan-l.github.io/idea_bucket';
+import { SITE_URL } from './repoInfo';
+
+export { SITE_URL };
 
 const CFG_KEY = 'sync_config_v1';
 const KEY_KEY = 'sync_key_v1';
@@ -85,8 +87,8 @@ export async function getPairingLink(): Promise<string | null> {
 /** Link that opens GitHub's "new fine-grained token" page pre-filled for this repo. */
 export function tokenCreationUrl(owner: string): string {
   const q = new URLSearchParams({
-    name: 'Idea Bucket sync',
-    description: 'Lets the Idea Bucket app and website read and write the encrypted vault file in one private repository.',
+    name: 'Scripta sync',
+    description: 'Lets the Scripta app and website read and write the encrypted vault file in one private repository.',
     target_name: owner,
     expires_in: '366',
     contents: 'write',

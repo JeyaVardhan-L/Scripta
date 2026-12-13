@@ -13,7 +13,15 @@ import {
   useSettings,
 } from '../../services/settingsService';
 import { Button, Chip, Label } from '../../ui/components';
+import { Guide } from '../../ui/Guide';
 import { FONTS, RADIUS, SPACE, usePalette } from '../../ui/theme';
+
+const AI_GUIDE_STEPS = [
+  'Pick a preset (NVIDIA NIM is selected by default; get a free key at build.nvidia.com under API keys) or enter any OpenAI-compatible Base URL and Model.',
+  'Paste your key under API key, tap "Test connection" to verify it responds, then tap "Save".',
+  'Your API key is stored in Android’s secure keystore on this phone and is never synced or exported.',
+  'Backup provider below is optional: if set, it is used only when the main provider is down or rate-limited.',
+] as const;
 
 const PRESETS = [
   { label: 'NVIDIA NIM', url: DEFAULT_BASE_URL, model: DEFAULT_MODEL },
@@ -139,6 +147,7 @@ export default function AiSettingsScreen() {
       decelerationRate="normal"
       keyboardShouldPersistTaps="handled"
     >
+      <Guide id="ai" steps={AI_GUIDE_STEPS} style={styles.guide} />
       <View style={styles.section}>
         <Text style={[styles.hintText, { color: p.muted }]}>Any OpenAI-compatible chat completions endpoint.</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.presetScroll}>
@@ -305,6 +314,9 @@ export default function AiSettingsScreen() {
 }
 
 const styles = StyleSheet.create({
+  guide: {
+    marginBottom: SPACE[4],
+  },
   section: {
     paddingBottom: SPACE[5],
   },

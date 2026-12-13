@@ -1,8 +1,7 @@
-What's new
+Idea Bucket is now Scripta: spoken words fly away, written ones stay.
 
-- Settings is now a short list that opens separate pages.
-- Backup AI provider: if the main one is down or rate-limited, your recordings are sorted by the backup instead of waiting.
-- New speech model "base" that understands languages other than English.
-- "Sort this recording again" on an item, for when the AI split one thought into too many items. The AI is also told to split less.
-- The evening digest time is set with buttons instead of typing.
-- Website: the top story no longer repeats in the list, recent recordings show what they became, times show the day, and sync errors say what to do.
+- New look: grey-white linen by day, black cloth by night, with one red for recording.
+- The logo no longer disappears into the dark theme.
+- Swiping is calmer: a row only moves after a clear sideways drag, so scrolling no longer sends items to the trash. If one does go, tap Undo.
+- The record screen shows a live waveform of your voice.
+- Every settings page has a short guide on how to set it up.

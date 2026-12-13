@@ -3,8 +3,8 @@ import { Resvg } from '@resvg/resvg-js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { logoSvg } from '../src/core/logo';
 
-const PAPER = '#fdfcf3';
-const INK = '#141413';
+const PAPER = '#ececea';
+const INK = '#161616';
 
 function png(svg: string, width: number, file: string) {
   const out = new Resvg(svg, { fitTo: { mode: 'width', value: width } }).render().asPng();
@@ -23,9 +23,9 @@ png(logoSvg({ background: PAPER, scale: 0.86 }), 48, 'assets/favicon.png');
 
 // widget preview: dark pill with the mark and the label
 png(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="240" viewBox="0 0 720 240"><rect width="720" height="240" rx="24" fill="${PAPER}" stroke="#d9d9d9" stroke-width="2"/>` +
+  `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="240" viewBox="0 0 720 240"><rect width="720" height="240" rx="24" fill="${PAPER}" stroke="#d5d5d1" stroke-width="2"/>` +
     `<svg x="40" y="40" width="160" height="160" viewBox="0 0 1024 1024">${logoSvg({ scale: 1 }).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg>` +
-    `<rect x="236" y="82" width="440" height="76" rx="4" fill="#ffc500"/><text x="456" y="132" text-anchor="middle" font-family="sans-serif" font-weight="600" font-size="34" fill="${INK}">Record a thought</text></svg>`,
+    `<rect x="236" y="82" width="440" height="76" rx="4" fill="#d4361e"/><text x="456" y="132" text-anchor="middle" font-family="sans-serif" font-weight="600" font-size="34" fill="#ffffff">Record a thought</text></svg>`,
   720,
   'assets/widget-preview.png',
 );

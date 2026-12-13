@@ -29,6 +29,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { describeDueDate, formatTime, localDateString } from '../core/dates';
 import type { Item, ItemType } from '../core/types';
+import { showUndo } from './UndoBar';
 import * as repo from '../db/repo';
 import { useSyncStatus } from '../services/syncService';
 import { formatBytes, useUpdate } from '../services/updater';
@@ -423,6 +424,7 @@ export const ItemRow = React.memo(function ItemRow({
   const moveToTrash = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     void repo.deleteItem(item.id);
+    showUndo('Moved to trash', () => void repo.restoreItem(item.id));
   };
 
   return (
@@ -433,9 +435,13 @@ export const ItemRow = React.memo(function ItemRow({
     >
       <ReanimatedSwipeable
         ref={swipeRef}
-        friction={1.8}
-        leftThreshold={64}
-        rightThreshold={64}
+        // Calm swipes: a row only starts moving after a clear 40 px sideways drag (so vertical
+        // scrolling wins), drags at half speed, and must travel well past the action to act.
+        friction={2.4}
+        dragOffsetFromLeft={40}
+        dragOffsetFromRight={40}
+        leftThreshold={110}
+        rightThreshold={130}
         overshootLeft={false}
         overshootRight={false}
         renderLeftActions={() => <SwipeActionLeft okColor={p.ok} onTally={p.onTally} done={done} />}

@@ -25,7 +25,7 @@ export function buildDigest(todayItems: Item[], openItems: Item[]): DigestConten
     .sort((a, b) => b[1] - a[1])
     .map(([t, n]) => `${n} ${PLURAL[t][n === 1 ? 0 : 1]}`);
   const top = [...openItems].filter((i) => i.count > 1).sort((a, b) => b.count - a.count || b.last_seen_at - a.last_seen_at)[0];
-  const title = todayItems.length ? `Today: ${todayItems.length} thought${todayItems.length === 1 ? '' : 's'} captured` : 'Idea Bucket — evening digest';
+  const title = todayItems.length ? `Today: ${todayItems.length} thought${todayItems.length === 1 ? '' : 's'} captured` : 'Scripta: evening digest';
   const lines: string[] = [];
   lines.push(parts.length ? parts.join(' · ') : 'No new thoughts today.');
   if (top) lines.push(`Keeps coming back (×${top.count}): ${top.text}`);

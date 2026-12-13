@@ -15,7 +15,7 @@ export async function exportBackup(): Promise<string> {
   file.create();
   file.write(JSON.stringify(backup, null, 1));
   if (await Sharing.isAvailableAsync()) {
-    await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: 'Save Idea Bucket backup' });
+    await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: 'Save Scripta backup' });
   }
   return `${data.items.length} items, ${data.captures.length} captures`;
 }

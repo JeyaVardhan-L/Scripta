@@ -21,7 +21,8 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { UndoBar } from '../ui/UndoBar';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { bootstrap } from '../services/bootstrap';
@@ -96,14 +97,26 @@ export default function RootLayout() {
           <Stack.Screen name="settings/updates" options={{ title: 'Updates' }} />
           <Stack.Screen name="record" options={{ headerShown: false }} />
         </Stack>
+        {/* Cloth: a faint woven tile over every screen; it never takes touches. */}
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <Image source={dark ? TEXTURE_DARK : TEXTURE_LIGHT} resizeMode="repeat" style={styles.texture} />
+        </View>
+        <UndoBar />
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }
 
+const TEXTURE_LIGHT = require('../../assets/texture-light.png');
+const TEXTURE_DARK = require('../../assets/texture-dark.png');
+
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+  },
+  texture: {
+    width: '100%',
+    height: '100%',
   },
   errBanner: {
     padding: SPACE[4],

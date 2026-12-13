@@ -8,8 +8,15 @@ import type { Capture } from '../core/types';
 import * as repo from '../db/repo';
 import { retryAll, retryOne } from '../services/pipeline';
 import { Button, Empty } from '../ui/components';
+import { Guide } from '../ui/Guide';
 import { useQuery } from '../ui/hooks';
 import { FONTS, RADIUS, SPACE, usePalette } from '../ui/theme';
+
+const QUEUE_GUIDE_STEPS = [
+  '"Waiting to transcribe" means the audio is saved on your phone and waiting for the downloaded Whisper speech model to turn it into text.',
+  '"Waiting for AI" means the transcript is ready and waiting for a network connection or your AI provider to sort it.',
+  '"Failed" means transcription or sorting hit an error (shown below the item). Tap "Retry" on one item or "Retry all now" at the top to try again; tap "Show history" to view processed items.',
+] as const;
 
 const STATUS_LABEL: Record<Capture['status'], string> = {
   recording: 'Recording',
@@ -46,9 +53,7 @@ const QueueRow = React.memo(function QueueRow({ capture: c }: { capture: Capture
         ) : null}
 
         {c.error ? (
-          <Text style={[styles.error, { color: c.status === 'failed' ? p.danger : p.muted }]}>
-            {c.error}
-          </Text>
+          <Text style={[styles.error, { color: c.status === 'failed' ? p.danger : p.muted }]}>{c.error}</Text>
         ) : null}
 
         {c.next_attempt_at && c.status !== 'failed' ? (
@@ -59,12 +64,7 @@ const QueueRow = React.memo(function QueueRow({ capture: c }: { capture: Capture
 
         {canRetry ? (
           <View style={styles.retryWrap}>
-            <Button
-              label="Retry"
-              variant="line"
-              size="sm"
-              onPress={() => void retryOne(c.id)}
-            />
+            <Button label="Retry" variant="line" size="sm" onPress={() => void retryOne(c.id)} />
           </View>
         ) : null}
       </View>
@@ -83,10 +83,7 @@ export default function QueueScreen() {
   );
   const [busy, setBusy] = useState(false);
 
-  const renderItem = useCallback(
-    ({ item }: ListRenderItemInfo<Capture>) => <QueueRow capture={item} />,
-    [],
-  );
+  const renderItem = useCallback(({ item }: ListRenderItemInfo<Capture>) => <QueueRow capture={item} />, []);
   const keyExtractor = useCallback((c: Capture) => c.id, []);
 
   return (
@@ -119,6 +116,11 @@ export default function QueueScreen() {
         showsVerticalScrollIndicator={false}
         decelerationRate="normal"
         contentContainerStyle={{ paddingBottom: insets.bottom + SPACE[6] }}
+        ListHeaderComponent={
+          <View style={styles.guideWrap}>
+            <Guide id="queue" steps={QUEUE_GUIDE_STEPS} />
+          </View>
+        }
         ListEmptyComponent={<Empty text="Nothing waiting. Every recording has been processed." />}
       />
     </View>
@@ -128,6 +130,11 @@ export default function QueueScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
+  },
+  guideWrap: {
+    paddingHorizontal: SPACE[4],
+    paddingTop: SPACE[3],
+    paddingBottom: SPACE[2],
   },
   bar: {
     flexDirection: 'row',

@@ -2,8 +2,17 @@ import { useRef, useState, type ChangeEvent } from 'react';
 import { Sieve } from '@lucasmarkes/hairline/react';
 import type { ResortPlan } from '@core/resort';
 import { describeDueDate } from '@core/dates';
+import { Guide } from '../components/Guide';
 import { applyResort, copyForAi, downloadForAi, previewResort } from '../data/store';
 import { TYPE_META } from '../lib/format';
+
+const RESORT_GUIDE_STEPS = [
+  'Use this when sorting went wrong, duplicates built up, or you want to change how thoughts are grouped and linked.',
+  'Step 01: Click Download file for AI (or Copy for AI) to export your transcripts, current items, and instructions.',
+  'Give that file or copied JSON to any capable chat AI (Claude, ChatGPT, or Gemini) and ask it to follow the instructions inside.',
+  'Step 02: Paste the AI’s JSON answer into the box (or click Import file for a .json or .txt file), then click Preview.',
+  'Step 03: Review the new items, links, and items marked for Trash, then click Apply. Nothing changes until you apply, and replaced items move to Trash so you can restore them.',
+] as const;
 
 export function ResortView() {
   const [answerText, setAnswerText] = useState('');
@@ -78,7 +87,8 @@ export function ResortView() {
           <div className="ib-resort-intro-copy">
             <h1 className="ib-page-title">Re-sort with a bigger model</h1>
             <p className="ib-page-sub">
-              Export your transcripts and current items as a JSON file, run it through an AI model to merge duplicates, fix transcription errors, and link related items, then import the result. Replaced items move to Trash.
+              Export your transcripts and current items as a JSON file, run it through an AI model to merge duplicates,
+              fix transcription errors, and link related items, then import the result. Replaced items move to Trash.
             </p>
           </div>
           <div
@@ -97,6 +107,8 @@ export function ResortView() {
           </div>
         </div>
       </header>
+
+      <Guide view="resort" title="How this works" steps={RESORT_GUIDE_STEPS} className="ib-guide-spaced" />
 
       <section className="ib-resort-step" aria-label="Export for AI">
         <div className="ib-step-heading">
@@ -132,11 +144,7 @@ export function ResortView() {
               className="ib-sr-only"
               id="ib-resort-file"
             />
-            <button
-              type="button"
-              className="ib-btn ib-btn-ghost ib-btn-xs"
-              onClick={() => fileRef.current?.click()}
-            >
+            <button type="button" className="ib-btn ib-btn-ghost ib-btn-xs" onClick={() => fileRef.current?.click()}>
               Import file
             </button>
           </div>
@@ -214,11 +222,7 @@ export function ResortView() {
             </div>
 
             <div className="ib-resort-actions">
-              <button
-                type="button"
-                className="ib-btn ib-btn-ghost"
-                onClick={() => setPlan(null)}
-              >
+              <button type="button" className="ib-btn ib-btn-ghost" onClick={() => setPlan(null)}>
                 Cancel
               </button>
               <button type="button" className="ib-btn ib-btn-tally" onClick={handleApply}>
@@ -230,9 +234,7 @@ export function ResortView() {
           {plan.warnings.length > 0 && (
             <ul className="ib-preview-warnings">
               {plan.warnings.map((w, idx) => (
-                <li key={idx}>
-                  {w}
-                </li>
+                <li key={idx}>{w}</li>
               ))}
             </ul>
           )}
@@ -254,9 +256,7 @@ export function ResortView() {
                         {meta.label}
                       </span>
                       {item.person && <span className="ib-row-person">{item.person}</span>}
-                      {item.due_date && (
-                        <span className="ib-row-due mono">{describeDueDate(item.due_date, now)}</span>
-                      )}
+                      {item.due_date && <span className="ib-row-due mono">{describeDueDate(item.due_date, now)}</span>}
                       {item.status === 'done' && <span className="ib-muted-meta">Done</span>}
                       {item.count > 1 && <span className="ib-count-badge mono">×{item.count}</span>}
                     </span>

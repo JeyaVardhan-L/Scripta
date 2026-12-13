@@ -83,7 +83,7 @@ export function parseBackup(text: string): { ok: true; backup: Backup } | { ok: 
   const r = backupSchema.safeParse(json);
   if (!r.success) {
     const i = r.error.issues[0];
-    return { ok: false, error: `Not an Idea Bucket backup (${i?.path.join('.') || 'root'}: ${i?.message}).` };
+    return { ok: false, error: `Not a Scripta backup (${i?.path.join('.') || 'root'}: ${i?.message}).` };
   }
   // Audio files are not part of the backup; imported captures that were never transcribed
   // cannot be re-processed on this device, so mark them clearly.

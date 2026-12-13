@@ -8,8 +8,15 @@ import { formatDateTime } from '../core/dates';
 import type { Item } from '../core/types';
 import * as repo from '../db/repo';
 import { Button, Empty, TypeIcon } from '../ui/components';
+import { Guide } from '../ui/Guide';
 import { useQuery } from '../ui/hooks';
 import { FONTS, RADIUS, SPACE, usePalette, useTypeColor } from '../ui/theme';
+
+const TRASH_GUIDE_STEPS = [
+  'Items you swipe away or delete wait here instead of disappearing immediately.',
+  'Tap "Restore" on any item to put it back into your feed across all paired devices.',
+  'Tap "Empty trash" to permanently delete everything here on every paired device.',
+] as const;
 
 const TrashRow = React.memo(function TrashRow({ item }: { item: Item }) {
   const p = usePalette();
@@ -69,10 +76,7 @@ export default function TrashScreen() {
     );
   };
 
-  const renderItem = useCallback(
-    ({ item }: ListRenderItemInfo<Item>) => <TrashRow item={item} />,
-    [],
-  );
+  const renderItem = useCallback(({ item }: ListRenderItemInfo<Item>) => <TrashRow item={item} />, []);
   const keyExtractor = useCallback((item: Item) => item.id, []);
 
   return (
@@ -81,13 +85,7 @@ export default function TrashScreen() {
         <Text style={[styles.countText, { color: p.muted }]}>
           <Text style={styles.countNum}>{items.length}</Text> {items.length === 1 ? 'item' : 'items'} in trash
         </Text>
-        <Button
-          label="Empty trash"
-          variant="tally"
-          size="sm"
-          disabled={items.length === 0}
-          onPress={handleEmpty}
-        />
+        <Button label="Empty trash" variant="tally" size="sm" disabled={items.length === 0} onPress={handleEmpty} />
       </View>
 
       <FlashList
@@ -97,6 +95,11 @@ export default function TrashScreen() {
         showsVerticalScrollIndicator={false}
         decelerationRate="normal"
         contentContainerStyle={{ paddingBottom: insets.bottom + SPACE[6] }}
+        ListHeaderComponent={
+          <View style={styles.guideWrap}>
+            <Guide id="trash" steps={TRASH_GUIDE_STEPS} />
+          </View>
+        }
         ListEmptyComponent={
           <Empty text="Trash is empty." sub="Swiped-away items stay here until you empty the trash." />
         }
@@ -108,6 +111,11 @@ export default function TrashScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
+  },
+  guideWrap: {
+    paddingHorizontal: SPACE[4],
+    paddingTop: SPACE[3],
+    paddingBottom: SPACE[2],
   },
   bar: {
     flexDirection: 'row',

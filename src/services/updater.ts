@@ -4,13 +4,14 @@ import { getContentUriAsync } from 'expo-file-system/legacy';
 import * as IntentLauncher from 'expo-intent-launcher';
 import { useSyncExternalStore } from 'react';
 import { kvStore } from '../db/database';
+import { APP_REPO } from './repoInfo';
 
 /**
  * Self-update from GitHub Releases. Every push to main publishes a signed APK as release
  * `v0.<phase>.<run>`, and versionCode = run number, so "newer" = higher run number.
- * Android still shows its own install confirmation (and asks once to allow installs from Idea Bucket).
+ * Android still shows its own install confirmation (and asks once to allow installs from Scripta).
  */
-const REPO = 'JeyaVardhan-L/idea_bucket';
+const REPO = APP_REPO;
 
 export interface UpdateInfo {
   version: string;
