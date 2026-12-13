@@ -109,6 +109,16 @@ async function getContext(id: WhisperModelId): Promise<WhisperContext> {
   return ctx;
 }
 
+/**
+ * The model to transcribe with: the chosen one if it is downloaded, otherwise any downloaded one
+ * (so picking a new model never stalls recordings while it is not downloaded yet), else null.
+ */
+export function usableModel(preferred: WhisperModelId): WhisperModelId | null {
+  if (isModelDownloaded(preferred)) return preferred;
+  for (const id of Object.keys(WHISPER_MODELS) as WhisperModelId[]) if (isModelDownloaded(id)) return id;
+  return null;
+}
+
 export class ModelMissingError extends Error {}
 export class BadAudioError extends Error {}
 
@@ -125,8 +135,9 @@ export async function loadPcm16k(uri: string): Promise<ArrayBuffer> {
   return resampleTo16k(pcm, info.sampleRate, info.channels).buffer as ArrayBuffer;
 }
 
-export async function transcribe(uri: string, model: WhisperModelId): Promise<string> {
-  if (!isModelDownloaded(model)) throw new ModelMissingError(`Speech model ${model} is not downloaded yet (Settings → Speech model).`);
+export async function transcribe(uri: string, preferred: WhisperModelId): Promise<string> {
+  const model = usableModel(preferred);
+  if (!model) throw new ModelMissingError(`No speech model is downloaded yet (Settings → Speech).`);
   const pcm = await loadPcm16k(uri);
   if (pcm.byteLength < 16000 * 2 * 0.3) return ''; // < 0.3 s: nothing to transcribe
   const ctx = await getContext(model);
