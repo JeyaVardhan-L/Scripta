@@ -88,6 +88,12 @@ export default function RootLayout() {
           <Stack.Screen name="queue" options={{ title: 'Queue' }} />
           <Stack.Screen name="trash" options={{ title: 'Trash' }} />
           <Stack.Screen name="sync" options={{ title: 'Sync' }} />
+          <Stack.Screen name="settings/ai" options={{ title: 'AI provider' }} />
+          <Stack.Screen name="settings/speech" options={{ title: 'Speech' }} />
+          <Stack.Screen name="settings/digest" options={{ title: 'Evening digest' }} />
+          <Stack.Screen name="settings/resort" options={{ title: 'AI re-sort' }} />
+          <Stack.Screen name="settings/data" options={{ title: 'Storage and backup' }} />
+          <Stack.Screen name="settings/updates" options={{ title: 'Updates' }} />
           <Stack.Screen name="record" options={{ headerShown: false }} />
         </Stack>
       </SafeAreaProvider>

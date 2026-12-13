@@ -72,6 +72,25 @@ describe('repository + merge (SQLite)', () => {
     expect(await repo.queueCounts()).toEqual({ pending: 0, failed: 0 });
   });
 
+  it('detaches one recording so it can be sorted again', async () => {
+    await repo.insertCapture(cap('d1', 'paint the fence'));
+    await run('d1', 'paint the fence', [li('Paint the fence', 'new', null, 'paint the fence')], 10_000);
+    const fence = (await repo.listItems()).find((i) => i.text === 'Paint the fence')!;
+    // d2 produces a new item and repeats the fence item
+    await repo.insertCapture(cap('d2', 'paint the fence and buy blue paint and brushes'));
+    const open = await repo.openItems();
+    const alias = `e${open.findIndex((i) => i.id === fence.id) + 1}`;
+    await run('d2', 'x', [li('Paint the fence', 'duplicate', alias, 'paint the fence'), li('Buy blue paint', 'new'), li('Buy brushes', 'new')], 11_000);
+    expect((await repo.getItem(fence.id))!.count).toBe(2);
+
+    const trashed = await repo.detachCaptureItems('d2');
+    expect(trashed).toBe(2); // the two items only d2 produced
+    const after = await repo.getItem(fence.id);
+    expect(after).toMatchObject({ count: 1, deleted_at: null }); // shared item stays
+    expect((await repo.sourcesForItem(fence.id)).map((s) => s.capture_id)).toEqual(['d1']);
+    expect((await repo.listItems()).map((i) => i.text)).not.toContain('Buy brushes');
+  });
+
   it('rolls back a failed merge so the capture stays queued', async () => {
     await repo.insertCapture(cap('c9', 'x'));
     const bad = [{ op: 'insert' as const, item: { id: null as unknown as string, type: 'task' as const, text: 'x', person: null, due_date: null, status: 'open' as const, count: 1, created_at: 1, updated_at: 1, last_seen_at: 1 }, excerpt: 'x', linkTo: null }];

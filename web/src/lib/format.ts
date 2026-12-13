@@ -28,14 +28,18 @@ export function formatMastheadDate(ts: number): string {
   return `${wd} ${d.getDate()} ${mo} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export function formatRailTimestamp(ts: number, nowMs: number): string {
+export function formatCaptureTime(ts: number, nowMs: number): string {
   const d = new Date(ts);
-  const today = localDateString(new Date(nowMs));
+  const now = new Date(nowMs);
+  const today = localDateString(now);
+  const yesterday = localDateString(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
   const day = localDateString(d);
   const hhmm = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  if (day === today) return hhmm;
+  if (day === today) return `Today ${hhmm}`;
+  if (day === yesterday) return `Yesterday ${hhmm}`;
   const mo = MONTHS_SHORT[d.getMonth()] ?? 'Mon';
-  return `${d.getDate()} ${mo} ${hhmm}`;
+  if (d.getFullYear() === now.getFullYear()) return `${d.getDate()} ${mo} ${hhmm}`;
+  return `${d.getDate()} ${mo} ${d.getFullYear()} ${hhmm}`;
 }
 
 export function formatDuration(ms: number | null): string | null {

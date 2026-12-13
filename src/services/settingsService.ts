@@ -4,6 +4,7 @@ import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings } from '../
 import { kvStore } from '../db/database';
 
 const API_KEY = 'llm_api_key';
+const FALLBACK_KEY = 'llm_fallback_key';
 
 let cache: Settings | null = null;
 const listeners = new Set<(s: Settings) => void>();
@@ -46,4 +47,19 @@ export async function setApiKey(key: string): Promise<void> {
   const k = key.trim();
   if (k) await SecureStore.setItemAsync(API_KEY, k);
   else await SecureStore.deleteItemAsync(API_KEY);
+}
+
+/** Key for the optional backup provider; also kept only on this phone. */
+export async function getFallbackApiKey(): Promise<string> {
+  try {
+    return (await SecureStore.getItemAsync(FALLBACK_KEY)) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export async function setFallbackApiKey(key: string): Promise<void> {
+  const k = key.trim();
+  if (k) await SecureStore.setItemAsync(FALLBACK_KEY, k);
+  else await SecureStore.deleteItemAsync(FALLBACK_KEY);
 }

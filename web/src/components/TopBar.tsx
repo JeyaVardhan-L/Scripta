@@ -29,6 +29,17 @@ const NAV_ITEMS: { id: NavTab; label: string; short: string }[] = [
   { id: 'resort', label: 'AI re-sort', short: 'Re-sort' },
 ];
 
+function syncErrorNextStep(msg: string | null): string {
+  const m = msg ?? '';
+  if (/\b(401|403)\b|token|bad credentials/i.test(m)) {
+    return 'Your GitHub token has expired or was revoked. Make a new one on the phone in Settings → Sync, then pair again.';
+  }
+  if (/\b404\b/.test(m)) {
+    return 'The data repository was not found. Check it still exists on GitHub.';
+  }
+  return 'Check your connection. Sync retries on its own.';
+}
+
 export function TopBar({
   activeTab,
   onSelectTab,
@@ -43,7 +54,35 @@ export function TopBar({
   nowMs,
 }: TopBarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [errorOpen, setErrorOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const syncWrapRef = useRef<HTMLDivElement>(null);
+  const syncBtnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (phase !== 'error') setErrorOpen(false);
+  }, [phase]);
+
+  useEffect(() => {
+    if (!errorOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setErrorOpen(false);
+        syncBtnRef.current?.focus();
+      }
+    };
+    const onClick = (e: MouseEvent) => {
+      if (syncWrapRef.current && !syncWrapRef.current.contains(e.target as Node)) {
+        setErrorOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('mousedown', onClick);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('mousedown', onClick);
+    };
+  }, [errorOpen]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -73,6 +112,7 @@ export function TopBar({
           : formatRelativeSync(lastSyncAt, nowMs);
 
   const syncTooltip = phase === 'error' && error ? error : syncLabel;
+  const showErrorPopover = phase === 'error' && errorOpen;
 
   return (
     <>
@@ -100,9 +140,7 @@ export function TopBar({
                   className={`ib-nav-tab ${active ? 'is-active' : ''}`}
                 >
                   <span>{item.label}</span>
-                  {item.id === 'trash' && trashCount > 0 && (
-                    <span className="ib-nav-count mono">{trashCount}</span>
-                  )}
+                  {item.id === 'trash' && trashCount > 0 && <span className="ib-nav-count mono">{trashCount}</span>}
                   {active && (
                     <motion.span
                       layoutId="ib-nav-underline"
@@ -116,21 +154,55 @@ export function TopBar({
           </nav>
 
           <div className="ib-topbar-actions">
-            <div
-              className={`ib-sync-pill is-${phase}`}
-              title={syncTooltip}
-              aria-label={syncTooltip}
-              role="status"
-              tabIndex={phase === 'error' && error ? 0 : undefined}
-            >
-              <span className="ib-sync-dot" aria-hidden="true" />
-              <span>{syncLabel}</span>
-              {phase === 'error' && error && (
-                <span className="ib-sync-tooltip" role="tooltip">
-                  {error}
-                </span>
-              )}
-            </div>
+            {phase === 'error' ? (
+              <div ref={syncWrapRef} style={{ position: 'relative' }}>
+                <button
+                  ref={syncBtnRef}
+                  type="button"
+                  className="ib-sync-pill is-error"
+                  aria-label={`${syncLabel}. Show details`}
+                  aria-expanded={showErrorPopover}
+                  aria-haspopup="dialog"
+                  onClick={() => setErrorOpen((v) => !v)}
+                  style={{ background: 'transparent', cursor: 'pointer' }}
+                >
+                  <span className="ib-sync-dot" aria-hidden="true" />
+                  <span>{syncLabel}</span>
+                </button>
+                {showErrorPopover && (
+                  <div
+                    role="dialog"
+                    aria-label="Sync error details"
+                    style={{
+                      position: 'absolute',
+                      top: 'calc(100% + 8px)',
+                      right: 0,
+                      width: 'min(320px, calc(100vw - 32px))',
+                      padding: '12px 14px',
+                      background: 'var(--panel)',
+                      border: '1px solid var(--line-strong)',
+                      borderRadius: 'var(--r-sm)',
+                      color: 'var(--ink)',
+                      fontSize: '13px',
+                      lineHeight: 1.45,
+                      zIndex: 40,
+                      whiteSpace: 'normal',
+                      boxShadow: 'none',
+                    }}
+                  >
+                    {error && (
+                      <p style={{ margin: '0 0 8px', color: 'var(--danger)', wordBreak: 'break-word' }}>{error}</p>
+                    )}
+                    <p style={{ margin: 0, color: 'var(--muted)' }}>{syncErrorNextStep(error)}</p>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className={`ib-sync-pill is-${phase}`} title={syncTooltip} aria-label={syncTooltip} role="status">
+                <span className="ib-sync-dot" aria-hidden="true" />
+                <span>{syncLabel}</span>
+              </div>
+            )}
 
             <button
               type="button"
@@ -165,12 +237,28 @@ export function TopBar({
               title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
             >
               {theme === 'dark' ? (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  aria-hidden="true"
+                >
                   <circle cx="12" cy="12" r="4" />
                   <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
                 </svg>
               ) : (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  aria-hidden="true"
+                >
                   <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
                 </svg>
               )}
@@ -223,9 +311,7 @@ export function TopBar({
               className={`ib-nav-mobile-btn ${active ? 'is-active' : ''}`}
             >
               <span>{item.short}</span>
-              {item.id === 'trash' && trashCount > 0 && (
-                <span className="ib-nav-mobile-badge mono">{trashCount}</span>
-              )}
+              {item.id === 'trash' && trashCount > 0 && <span className="ib-nav-mobile-badge mono">{trashCount}</span>}
               {active && <span className="ib-nav-mobile-line" aria-hidden="true" />}
             </button>
           );

@@ -205,6 +205,31 @@ export async function applyMergeOps(captureId: string, ops: MergeOp[], now: numb
   notifyChange();
 }
 
+/** Undoes what one recording added, ready for it to be sorted again. */
+export async function detachCaptureItems(captureId: string): Promise<number> {
+  const db = await getDb();
+  const now = Date.now();
+  let trashed = 0;
+  await db.withExclusiveTransactionAsync(async (tx) => {
+    const rows = await tx.getAllAsync<{ item_id: string; n: number }>(
+      `SELECT s.item_id, (SELECT COUNT(DISTINCT capture_id) FROM item_sources x WHERE x.item_id = s.item_id) AS n
+       FROM item_sources s WHERE s.capture_id = ?`,
+      captureId,
+    );
+    for (const r of rows) {
+      if (r.n <= 1) {
+        await tx.runAsync('UPDATE items SET deleted_at = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL', now, now, r.item_id);
+        trashed++;
+      } else {
+        await tx.runAsync('DELETE FROM item_sources WHERE item_id = ? AND capture_id = ?', r.item_id, captureId);
+        await tx.runAsync('UPDATE items SET count = MAX(1, count - 1), updated_at = ? WHERE id = ?', now, r.item_id);
+      }
+    }
+  });
+  notifyChange();
+  return trashed;
+}
+
 // ---------- backup ----------
 
 export async function exportAll(): Promise<{ captures: Capture[]; items: Item[]; sources: ItemSource[]; links: ItemLink[] }> {

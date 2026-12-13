@@ -1,7 +1,7 @@
 import { File } from 'expo-file-system';
 import { initWhisper, type WhisperContext } from 'whisper.rn/index';
 import { cleanTranscript, parseWavHeader, resampleTo16k } from '../core/audio';
-import { WHISPER_MODELS, whisperModelUrl, type WhisperModelId } from '../core/settings';
+import { WHISPER_MODELS, whisperLanguage, whisperModelUrl, type WhisperModelId } from '../core/settings';
 import { modelsDir, toPath } from './files';
 
 export function modelFile(id: WhisperModelId): File {
@@ -130,7 +130,7 @@ export async function transcribe(uri: string, model: WhisperModelId): Promise<st
   const pcm = await loadPcm16k(uri);
   if (pcm.byteLength < 16000 * 2 * 0.3) return ''; // < 0.3 s: nothing to transcribe
   const ctx = await getContext(model);
-  const { promise } = ctx.transcribeData(pcm, { language: 'en', maxThreads: 4, temperature: 0 });
+  const { promise } = ctx.transcribeData(pcm, { language: whisperLanguage(model), maxThreads: 4, temperature: 0 });
   const res = await promise;
   if (res.isAborted) throw new Error('Transcription aborted');
   return cleanTranscript(res.result ?? '');

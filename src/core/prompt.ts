@@ -5,6 +5,7 @@ export const SYSTEM_PROMPT = `You turn a person's rambling spoken thought into s
 Additional rules:
 - excerpt: copy the exact words from the transcript that this item came from (verbatim, including filler), so the original wording is never lost.
 - Speech-to-text makes mistakes; fix obvious mis-hearings only when certain, otherwise keep the words as heard.
+- Split only into separate actions or facts. Details, reasons, steps and examples of the same action stay in ONE item ("buy paint, the blue one, for the kitchen, this weekend" is one task). Most recordings give one to three items; more than five is rare.
 - Do not invent details that were not said. Do not merge two different actions into one item. Keep the speaker's reason ("because ...", "so that ...") in the same item.
 - Messaging, emailing, texting, phoning or asking someone is "call". Telling/asking someone ELSE to do a piece of work for you is "delegate".
 - "duplicate" means the same underlying thought: the same action, goal, idea or topic, even if worded differently or with new details (e.g. "ring mum about Sunday lunch" == "call Mum re lunch on Sunday"; "the budget spreadsheet idea again, it should have a monthly chart" == "Make a spreadsheet to track the household budget"; "brush up on window functions in SQL" == "Learn SQL window functions"). Added details or a repeated mention NEVER make it "related": use duplicate and write the text with the old and new details combined.

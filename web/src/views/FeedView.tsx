@@ -5,13 +5,7 @@ import { ITEM_TYPES, type Item, type ItemType } from '@core/types';
 import type { VaultState } from '@core/vault';
 import { ItemRow } from '../components/ItemRow';
 import { liveItems, sourcesFor, toggleDone } from '../data/store';
-import {
-  endOfLocalWeekMs,
-  formatDuration,
-  formatRailTimestamp,
-  isOverdue,
-  TYPE_META,
-} from '../lib/format';
+import { endOfLocalWeekMs, formatCaptureTime, formatDuration, isOverdue, TYPE_META } from '../lib/format';
 
 export type ViewSlice = 'all' | 'today' | 'week' | 'recurring' | 'person';
 export type StatusFilter = 'open' | 'done' | 'all';
@@ -118,13 +112,11 @@ export function FeedView({
 
       if (viewSlice === 'today') {
         const dueTodayOrOverdue =
-          item.due_date === todayStr ||
-          (item.status === 'open' && item.due_date !== null && item.due_date < todayStr);
+          item.due_date === todayStr || (item.status === 'open' && item.due_date !== null && item.due_date < todayStr);
         const touchedToday = item.last_seen_at >= todayStart || item.created_at >= todayStart;
         if (!dueTodayOrOverdue && !touchedToday) return false;
       } else if (viewSlice === 'week') {
-        const dueInWeek =
-          item.due_date !== null && item.due_date >= weekStartStr && item.due_date <= weekEndStr;
+        const dueInWeek = item.due_date !== null && item.due_date >= weekStartStr && item.due_date <= weekEndStr;
         const overdue = item.status === 'open' && item.due_date !== null && item.due_date < todayStr;
         const touchedInWeek = item.last_seen_at >= weekStart || item.created_at >= weekStart;
         if (!dueInWeek && !overdue && !touchedInWeek) return false;
@@ -147,10 +139,17 @@ export function FeedView({
     return matches;
   }, [allLive, nowMs, query, selectedTypes, statusFilter, viewSlice]);
 
+  const showLead = leadItem !== null && query.trim() === '' && selectedTypes.size === 0 && statusFilter !== 'done';
+
+  const listItems = useMemo(
+    () => (showLead && leadItem ? filteredItems.filter((item) => item.id !== leadItem.id) : filteredItems),
+    [filteredItems, showLead, leadItem],
+  );
+
   const sections = useMemo(() => {
     if (viewSlice === 'person') {
       const map = new Map<string, Item[]>();
-      for (const item of filteredItems) {
+      for (const item of listItems) {
         const key = item.person?.trim() || 'Unassigned';
         const arr = map.get(key);
         if (arr) arr.push(item);
@@ -170,7 +169,7 @@ export function FeedView({
     }
 
     const byType = new Map<ItemType, Item[]>();
-    for (const item of filteredItems) {
+    for (const item of listItems) {
       const arr = byType.get(item.type);
       if (arr) arr.push(item);
       else byType.set(item.type, [item]);
@@ -188,7 +187,28 @@ export function FeedView({
         },
       ];
     });
-  }, [filteredItems, viewSlice]);
+  }, [listItems, viewSlice]);
+
+  const itemsByCapture = useMemo(() => {
+    const liveById = new Map(allLive.map((it) => [it.id, it]));
+    const map = new Map<string, Item[]>();
+    const seen = new Map<string, Set<string>>();
+    for (const src of state.sources) {
+      const item = liveById.get(src.item_id);
+      if (!item) continue;
+      let ids = seen.get(src.capture_id);
+      if (!ids) {
+        ids = new Set();
+        seen.set(src.capture_id, ids);
+      }
+      if (ids.has(item.id)) continue;
+      ids.add(item.id);
+      const list = map.get(src.capture_id);
+      if (list) list.push(item);
+      else map.set(src.capture_id, [item]);
+    }
+    return map;
+  }, [allLive, state.sources]);
 
   const captures = useMemo(
     () =>
@@ -222,7 +242,6 @@ export function FeedView({
   }, []);
 
   const now = new Date(nowMs);
-  const showLead = leadItem !== null && query.trim() === '' && selectedTypes.size === 0 && statusFilter !== 'done';
 
   return (
     <div className="ib-page-container">
@@ -236,19 +255,12 @@ export function FeedView({
               transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
               style={{ '--lead-accent': `var(${TYPE_META[leadItem.type].cssVar})` } as React.CSSProperties}
             >
-              <button
-                type="button"
-                className="ib-lead-headline-btn"
-                onClick={() => onSelectItem(leadItem.id)}
-              >
+              <button type="button" className="ib-lead-headline-btn" onClick={() => onSelectItem(leadItem.id)}>
                 <h1 className="ib-lead-headline">{leadItem.text}</h1>
               </button>
 
               <div className="ib-lead-meta">
-                <span
-                  className="ib-lead-type"
-                  style={{ color: `var(${TYPE_META[leadItem.type].cssVar})` }}
-                >
+                <span className="ib-lead-type" style={{ color: `var(${TYPE_META[leadItem.type].cssVar})` }}>
                   {TYPE_META[leadItem.type].label}
                 </span>
                 {leadItem.count > 1 && <span className="ib-lead-count mono">×{leadItem.count}</span>}
@@ -260,11 +272,7 @@ export function FeedView({
                     {describeDueDate(leadItem.due_date, now)}
                   </span>
                 )}
-                <button
-                  type="button"
-                  className="ib-lead-done-btn"
-                  onClick={() => toggleDone(leadItem.id)}
-                >
+                <button type="button" className="ib-lead-done-btn" onClick={() => toggleDone(leadItem.id)}>
                   Mark done
                 </button>
               </div>
@@ -379,11 +387,7 @@ export function FeedView({
                 );
               })}
               {selectedTypes.size > 0 && (
-                <button
-                  type="button"
-                  className="ib-text-link"
-                  onClick={() => setSelectedTypes(new Set())}
-                >
+                <button type="button" className="ib-text-link" onClick={() => setSelectedTypes(new Set())}>
                   Clear types
                 </button>
               )}
@@ -391,37 +395,37 @@ export function FeedView({
           </div>
 
           {sections.length === 0 ? (
-            <div className="ib-empty-state">
-              <div className="label">No matching items</div>
-              <p className="ib-empty-copy">
-                {allLive.length === 0
-                  ? 'Your vault is empty. Record a voice note on your phone and sync to see it here.'
-                  : 'Nothing matches the current filters. Try widening the view or clearing search.'}
-              </p>
-              {(query || selectedTypes.size > 0 || statusFilter !== 'open' || viewSlice !== 'all') && (
-                <button
-                  type="button"
-                  className="ib-btn ib-btn-ghost"
-                  onClick={() => {
-                    setQuery('');
-                    setSelectedTypes(new Set());
-                    setStatusFilter('open');
-                    onChangeViewSlice('all');
-                  }}
-                >
-                  Reset filters
-                </button>
-              )}
-            </div>
+            filteredItems.length === 0 ? (
+              <div className="ib-empty-state">
+                <div className="label">No matching items</div>
+                <p className="ib-empty-copy">
+                  {allLive.length === 0
+                    ? 'Your vault is empty. Record a voice note on your phone and sync to see it here.'
+                    : 'Nothing matches the current filters. Try widening the view or clearing search.'}
+                </p>
+                {(query || selectedTypes.size > 0 || statusFilter !== 'open' || viewSlice !== 'all') && (
+                  <button
+                    type="button"
+                    className="ib-btn ib-btn-ghost"
+                    onClick={() => {
+                      setQuery('');
+                      setSelectedTypes(new Set());
+                      setStatusFilter('open');
+                      onChangeViewSlice('all');
+                    }}
+                  >
+                    Reset filters
+                  </button>
+                )}
+              </div>
+            ) : null
           ) : (
             <div className="ib-sections-list">
               {sections.map((sec) => (
                 <section key={sec.key} className="ib-section-group" aria-label={sec.title}>
                   <header className="ib-section-header">
                     <div className="ib-section-title-wrap">
-                      <h2 className="ib-section-title">
-                        {sec.title}
-                      </h2>
+                      <h2 className="ib-section-title">{sec.title}</h2>
                       <span className="ib-section-count mono">{sec.items.length}</span>
                     </div>
                   </header>
@@ -458,29 +462,68 @@ export function FeedView({
               {captures.map((cap) => {
                 const dur = formatDuration(cap.duration_ms);
                 const expanded = expandedCaptures.has(cap.id);
+                const produced = itemsByCapture.get(cap.id) ?? [];
+                const topRow = (
+                  <div className="ib-rail-item-top">
+                    <span className="mono">{formatCaptureTime(cap.created_at, nowMs)}</span>
+                    <span className="ib-rail-item-right">
+                      {dur && <span className="mono">{dur}</span>}
+                      {cap.status !== 'processed' && (
+                        <span className={`ib-cap-status is-${cap.status}`}>
+                          {cap.status.charAt(0).toUpperCase() + cap.status.slice(1)}
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                );
+
+                if (produced.length === 0) {
+                  return (
+                    <button
+                      key={cap.id}
+                      type="button"
+                      className={`ib-rail-item ${expanded ? 'is-expanded' : ''}`}
+                      aria-expanded={expanded}
+                      onClick={() => toggleCapture(cap.id)}
+                    >
+                      {topRow}
+                      <p className={`ib-rail-transcript ${expanded ? 'is-full' : ''}`}>{cap.transcript}</p>
+                    </button>
+                  );
+                }
+
+                const visible = produced.slice(0, 3);
+                const extra = produced.length - visible.length;
                 return (
-                  <button
-                    key={cap.id}
-                    type="button"
-                    className={`ib-rail-item ${expanded ? 'is-expanded' : ''}`}
-                    aria-expanded={expanded}
-                    onClick={() => toggleCapture(cap.id)}
-                  >
-                    <div className="ib-rail-item-top">
-                      <span className="mono">{formatRailTimestamp(cap.created_at, nowMs)}</span>
-                      <span className="ib-rail-item-right">
-                        {dur && <span className="mono">{dur}</span>}
-                        {cap.status !== 'processed' && (
-                          <span className={`ib-cap-status is-${cap.status}`}>
-                            {cap.status.charAt(0).toUpperCase() + cap.status.slice(1)}
-                          </span>
-                        )}
-                      </span>
+                  <div key={cap.id} className="ib-rail-item" style={{ cursor: 'default' }}>
+                    {topRow}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      {visible.map((it) => (
+                        <div
+                          key={it.id}
+                          style={{
+                            fontFamily: 'var(--serif)',
+                            fontSize: '15px',
+                            lineHeight: 1.45,
+                            color: 'var(--ink)',
+                          }}
+                        >
+                          {it.text}
+                        </div>
+                      ))}
+                      {extra > 0 && <div className="ib-muted-meta">+{extra} more</div>}
                     </div>
-                    <p className={`ib-rail-transcript ${expanded ? 'is-full' : ''}`}>
-                      {cap.transcript}
-                    </p>
-                  </button>
+                    <button
+                      type="button"
+                      className="ib-text-link"
+                      style={{ alignSelf: 'flex-start' }}
+                      aria-expanded={expanded}
+                      onClick={() => toggleCapture(cap.id)}
+                    >
+                      {expanded ? 'Hide what was said' : 'Show what was said'}
+                    </button>
+                    {expanded && <p className="ib-rail-transcript is-full">{cap.transcript}</p>}
+                  </div>
                 );
               })}
             </div>

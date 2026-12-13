@@ -121,7 +121,10 @@ jobs:
           PRE=""
           # builds from feature branches are pre-releases: installable, but the in-app updater ignores them
           if [ "$GITHUB_REF_NAME" != "main" ]; then PRE="--prerelease"; fi
+          # RELEASE_NOTES.md is what the in-app updater shows; fall back to the commit subject
+          if [ -s RELEASE_NOTES.md ]; then cp RELEASE_NOTES.md notes.md; else git log -1 --pretty=%s > notes.md; fi
+          printf '\n\nBuilt from %s.\n' "${GITHUB_SHA::7}" >> notes.md
           gh release create "$TAG" "idea-bucket-${{ steps.ver.outputs.name }}.apk" $PRE \
             --target "$GITHUB_SHA" \
             --title "Idea Bucket ${{ steps.ver.outputs.name }}" \
-            --notes "Phase $(tr -d '[:space:]' < PHASE) build from ${GITHUB_SHA::7}: $(git log -1 --pretty=%s). Install the APK on Android (allow installing unknown apps)."
+            --notes-file notes.md
