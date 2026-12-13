@@ -1,0 +1,146 @@
+import { FlashList, type ListRenderItemInfo } from '@shopify/flash-list';
+import * as Haptics from 'expo-haptics';
+import React, { useCallback } from 'react';
+import { Alert, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { formatDateTime } from '../core/dates';
+import type { Item } from '../core/types';
+import * as repo from '../db/repo';
+import { Button, Empty, TypeIcon } from '../ui/components';
+import { useQuery } from '../ui/hooks';
+import { FONTS, SPACE, usePalette, useTypeColor } from '../ui/theme';
+
+const TrashRow = React.memo(function TrashRow({ item }: { item: Item }) {
+  const p = usePalette();
+  const typeColor = useTypeColor();
+  const stripe = typeColor(item.type);
+
+  const handleRestore = () => {
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    void repo.restoreItem(item.id);
+  };
+
+  return (
+    <View style={[styles.row, { borderBottomColor: p.line }]}>
+      <View style={[styles.stripe, { backgroundColor: stripe }]} />
+      <View style={styles.iconWrap}>
+        <TypeIcon type={item.type} size={17} />
+      </View>
+      <View style={styles.body}>
+        <Text style={[styles.text, { color: p.ink }]} numberOfLines={3}>
+          {item.text}
+        </Text>
+        <Text style={[styles.meta, { color: p.faint }]}>
+          DELETED {formatDateTime(item.deleted_at ?? item.updated_at)}
+        </Text>
+      </View>
+      <Button label="Restore" variant="line" size="sm" onPress={handleRestore} />
+    </View>
+  );
+});
+
+export default function TrashScreen() {
+  const p = usePalette();
+  const insets = useSafeAreaInsets();
+  const items = useQuery(repo.listTrash, []);
+
+  const handleEmpty = () => {
+    Alert.alert(
+      'Empty trash?',
+      `Permanently delete ${items.length} item${items.length === 1 ? '' : 's'}? This cannot be undone and sync will remove them across devices.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Empty trash',
+          style: 'destructive',
+          onPress: async () => {
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+            await repo.emptyTrash();
+          },
+        },
+      ],
+    );
+  };
+
+  const renderItem = useCallback(
+    ({ item }: ListRenderItemInfo<Item>) => <TrashRow item={item} />,
+    [],
+  );
+  const keyExtractor = useCallback((item: Item) => item.id, []);
+
+  return (
+    <View style={[styles.screen, { backgroundColor: p.bg }]}>
+      <View style={[styles.bar, { borderBottomColor: p.line }]}>
+        <Text style={[styles.countText, { color: p.muted }]}>
+          {items.length} {items.length === 1 ? 'ITEM' : 'ITEMS'} IN TRASH
+        </Text>
+        <Button
+          label="Empty trash"
+          variant="tally"
+          size="sm"
+          disabled={items.length === 0}
+          onPress={handleEmpty}
+        />
+      </View>
+
+      <FlashList
+        data={items}
+        keyExtractor={keyExtractor}
+        renderItem={renderItem}
+        contentContainerStyle={{ paddingBottom: insets.bottom + SPACE[6] }}
+        ListEmptyComponent={
+          <Empty text="Trash is empty." sub="Swiped-away items stay here until you empty the trash." />
+        }
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: SPACE[4],
+    paddingVertical: SPACE[3],
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  countText: {
+    fontFamily: FONTS.monoBold,
+    fontSize: 11,
+    letterSpacing: 1.0,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: SPACE[3],
+    paddingRight: SPACE[4],
+    paddingLeft: SPACE[3],
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 10,
+  },
+  stripe: {
+    width: 3,
+    alignSelf: 'stretch',
+    borderRadius: 2,
+  },
+  iconWrap: {
+    paddingVertical: 2,
+  },
+  body: {
+    flex: 1,
+    gap: 4,
+  },
+  text: {
+    fontFamily: FONTS.regular,
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  meta: {
+    fontFamily: FONTS.mono,
+    fontSize: 10,
+  },
+});

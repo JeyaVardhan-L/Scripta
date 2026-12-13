@@ -1,7 +1,9 @@
 import { randomUUID } from 'expo-crypto';
 import type { Backup } from '../core/backup';
 import { linkPair, type MergeOp } from '../core/merge';
-import type { Capture, CaptureStatus, Item, ItemLink, ItemSource } from '../core/types';
+import type { ResortPlan } from '../core/resort';
+import type { Capture, CaptureStatus, Item, ItemLink, ItemSource, Purged } from '../core/types';
+import { toVaultCapture, type VaultState } from '../core/vault';
 import { getDb, notifyChange, type Exec } from './database';
 
 export const newId = () => randomUUID();
@@ -68,17 +70,17 @@ export async function queueCounts(): Promise<{ pending: number; failed: number }
 
 export async function listItems(): Promise<Item[]> {
   const db = await getDb();
-  return db.getAllAsync<Item>('SELECT * FROM items ORDER BY last_seen_at DESC');
+  return db.getAllAsync<Item>('SELECT * FROM items WHERE deleted_at IS NULL ORDER BY last_seen_at DESC');
 }
 
 export async function openItems(): Promise<Item[]> {
   const db = await getDb();
-  return db.getAllAsync<Item>("SELECT * FROM items WHERE status = 'open' ORDER BY last_seen_at DESC");
+  return db.getAllAsync<Item>("SELECT * FROM items WHERE status = 'open' AND deleted_at IS NULL ORDER BY last_seen_at DESC");
 }
 
 export async function itemsSince(ts: number): Promise<Item[]> {
   const db = await getDb();
-  return db.getAllAsync<Item>('SELECT * FROM items WHERE last_seen_at >= ? OR created_at >= ? ORDER BY last_seen_at DESC', ts, ts);
+  return db.getAllAsync<Item>('SELECT * FROM items WHERE deleted_at IS NULL AND (last_seen_at >= ? OR created_at >= ?) ORDER BY last_seen_at DESC', ts, ts);
 }
 
 export async function getItem(id: string): Promise<Item | null> {
@@ -99,15 +101,53 @@ export async function updateItem(id: string, patch: Partial<Pick<Item, 'text' | 
   notifyChange();
 }
 
-/** Deletes the item only. Its source captures and transcripts are kept. */
+/** Moves an item to the trash. Its sources, links and captures are kept so it can be restored. */
 export async function deleteItem(id: string): Promise<void> {
+  await trashItems([id]);
+}
+
+export async function trashItems(ids: string[], exec?: Exec): Promise<void> {
+  if (!ids.length) return;
+  const db = exec ?? (await getDb());
+  const now = Date.now();
+  for (const id of ids) await db.runAsync('UPDATE items SET deleted_at = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL', now, now, id);
+  if (!exec) notifyChange();
+}
+
+export async function restoreItem(id: string): Promise<void> {
   const db = await getDb();
+  await db.runAsync('UPDATE items SET deleted_at = NULL, updated_at = ? WHERE id = ?', Date.now(), id);
+  notifyChange();
+}
+
+export async function listTrash(): Promise<Item[]> {
+  const db = await getDb();
+  return db.getAllAsync<Item>('SELECT * FROM items WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC');
+}
+
+export async function trashCount(): Promise<number> {
+  const db = await getDb();
+  const r = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM items WHERE deleted_at IS NOT NULL');
+  return r?.n ?? 0;
+}
+
+/** Permanently deletes everything in the trash and leaves tombstones so sync never brings it back. */
+export async function emptyTrash(): Promise<number> {
+  const db = await getDb();
+  const now = Date.now();
+  let n = 0;
   await db.withExclusiveTransactionAsync(async (tx) => {
-    await tx.runAsync('DELETE FROM item_sources WHERE item_id = ?', id);
-    await tx.runAsync('DELETE FROM item_links WHERE item_id_a = ? OR item_id_b = ?', id, id);
-    await tx.runAsync('DELETE FROM items WHERE id = ?', id);
+    const rows = await tx.getAllAsync<{ id: string }>('SELECT id FROM items WHERE deleted_at IS NOT NULL');
+    for (const { id } of rows) {
+      await tx.runAsync('INSERT OR REPLACE INTO purged(id, purged_at) VALUES (?, ?)', id, now);
+      await tx.runAsync('DELETE FROM item_sources WHERE item_id = ?', id);
+      await tx.runAsync('DELETE FROM item_links WHERE item_id_a = ? OR item_id_b = ?', id, id);
+      await tx.runAsync('DELETE FROM items WHERE id = ?', id);
+    }
+    n = rows.length;
   });
   notifyChange();
+  return n;
 }
 
 export interface SourceWithCapture extends ItemSource {
@@ -129,7 +169,7 @@ export async function linkedItems(id: string): Promise<Item[]> {
   const db = await getDb();
   return db.getAllAsync<Item>(
     `SELECT i.* FROM item_links l JOIN items i ON i.id = CASE WHEN l.item_id_a = ? THEN l.item_id_b ELSE l.item_id_a END
-     WHERE l.item_id_a = ? OR l.item_id_b = ?`,
+     WHERE (l.item_id_a = ? OR l.item_id_b = ?) AND i.deleted_at IS NULL`,
     id, id, id,
   );
 }
@@ -210,4 +250,79 @@ export async function importBackup(b: Backup): Promise<{ captures: number; items
   });
   notifyChange();
   return { captures, items };
+}
+
+// ---------- sync / re-sort ----------
+
+/** The whole synced state (trash included, audio paths and queue bookkeeping excluded). */
+export async function loadVaultState(): Promise<VaultState> {
+  const db = await getDb();
+  const captures = await db.getAllAsync<Capture>("SELECT * FROM captures WHERE status != 'recording' ORDER BY created_at");
+  return {
+    captures: captures.map(toVaultCapture),
+    items: await db.getAllAsync<Item>('SELECT * FROM items ORDER BY created_at'),
+    sources: await db.getAllAsync<ItemSource>('SELECT * FROM item_sources'),
+    links: await db.getAllAsync<ItemLink>('SELECT * FROM item_links'),
+    purged: await db.getAllAsync<Purged>('SELECT * FROM purged'),
+  };
+}
+
+/** Applies a merged state: newer item versions win, new rows are added, tombstoned rows are removed. */
+export async function applyVaultState(m: VaultState): Promise<void> {
+  const db = await getDb();
+  await db.withExclusiveTransactionAsync(async (tx) => {
+    for (const p of m.purged) {
+      await tx.runAsync('INSERT OR IGNORE INTO purged(id, purged_at) VALUES (?, ?)', p.id, p.purged_at);
+      await tx.runAsync('DELETE FROM item_sources WHERE item_id = ?', p.id);
+      await tx.runAsync('DELETE FROM item_links WHERE item_id_a = ? OR item_id_b = ?', p.id, p.id);
+      await tx.runAsync('DELETE FROM items WHERE id = ?', p.id);
+    }
+    for (const it of m.items) {
+      await tx.runAsync(
+        `INSERT INTO items(id, type, text, person, due_date, status, count, created_at, updated_at, last_seen_at, deleted_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?)
+         ON CONFLICT(id) DO UPDATE SET type = excluded.type, text = excluded.text, person = excluded.person, due_date = excluded.due_date,
+           status = excluded.status, count = excluded.count, created_at = excluded.created_at, updated_at = excluded.updated_at,
+           last_seen_at = excluded.last_seen_at, deleted_at = excluded.deleted_at
+         WHERE excluded.updated_at > items.updated_at`,
+        it.id, it.type, it.text, it.person, it.due_date, it.status, it.count, it.created_at, it.updated_at, it.last_seen_at, it.deleted_at ?? null,
+      );
+    }
+    for (const c of m.captures) {
+      // captures are created on the phone; only rows this device never had are added (e.g. after a reinstall)
+      await tx.runAsync(
+        'INSERT OR IGNORE INTO captures(id, audio_path, transcript, status, error, created_at, attempts, next_attempt_at, duration_ms) VALUES (?,?,?,?,?,?,?,?,?)',
+        c.id, null, c.transcript, c.transcript == null && c.status !== 'processed' ? 'failed' : c.status === 'recording' ? 'transcribed' : c.status,
+        c.error, c.created_at, 0, null, c.duration_ms,
+      );
+    }
+    for (const s of m.sources) {
+      await tx.runAsync(
+        `INSERT INTO item_sources(item_id, capture_id, excerpt, created_at)
+         SELECT ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM item_sources WHERE item_id = ? AND capture_id = ? AND excerpt = ?)`,
+        s.item_id, s.capture_id, s.excerpt, s.created_at, s.item_id, s.capture_id, s.excerpt,
+      );
+    }
+    for (const l of m.links) await tx.runAsync('INSERT OR IGNORE INTO item_links(item_id_a, item_id_b) VALUES (?,?)', l.item_id_a, l.item_id_b);
+  });
+  notifyChange();
+}
+
+/** Imports an AI re-sort: covered items go to the trash, the new ones are inserted, all in one transaction. */
+export async function applyResortPlan(plan: ResortPlan): Promise<void> {
+  const db = await getDb();
+  await db.withExclusiveTransactionAsync(async (tx) => {
+    await trashItems(plan.trashIds, tx);
+    for (const it of plan.items) {
+      await tx.runAsync(
+        'INSERT INTO items(id, type, text, person, due_date, status, count, created_at, updated_at, last_seen_at, deleted_at) VALUES (?,?,?,?,?,?,?,?,?,?,NULL)',
+        it.id, it.type, it.text, it.person, it.due_date, it.status, it.count, it.created_at, it.updated_at, it.last_seen_at,
+      );
+    }
+    for (const s of plan.sources) {
+      await tx.runAsync('INSERT INTO item_sources(item_id, capture_id, excerpt, created_at) VALUES (?,?,?,?)', s.item_id, s.capture_id, s.excerpt, s.created_at);
+    }
+    for (const l of plan.links) await tx.runAsync('INSERT OR IGNORE INTO item_links(item_id_a, item_id_b) VALUES (?,?)', l.item_id_a, l.item_id_b);
+  });
+  notifyChange();
 }

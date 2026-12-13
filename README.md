@@ -18,6 +18,25 @@ Open the app, tap, speak, leave. Recording stops by itself after about 4 seconds
 - **Export / import**: all your data as one JSON file through the share sheet.
 - **Privacy**: audio is deleted after 7 days (you can change this; 0 keeps it forever). Transcripts are kept forever. Audio that hasn't been transcribed yet is never deleted.
 
+## What's new in v2
+
+- **New look ("Signal")**: editorial design with a live level meter, spectrum colours per item type, new logo, smooth spring animations everywhere. See [docs/DESIGN.md](docs/DESIGN.md).
+- **Graph view** on the phone and the website: items said together, related, same person or similar wording are connected, Obsidian style.
+- **Website** at https://jeyavardhan-l.github.io/idea_bucket/ that shows the same items, synced.
+- **Sync, end-to-end encrypted**: the phone and the website share one encrypted file in your private GitHub repo `idea_bucket_data`. Pair a computer once; after that the phone syncs whenever it is online. Recording and transcription stay on the phone, and the AI key never leaves it.
+- **AI re-sort**: export everything for a bigger AI (ChatGPT, Claude, Gemini), paste its answer back on the phone or the website. The old items go to the trash.
+- **Trash**: deleted and replaced items can be restored; empty the trash when you need space.
+- **In-app updates**: Settings → Updates checks GitHub Releases and installs the new APK.
+
+## Sync setup (once)
+
+1. On GitHub, the private repository **`idea_bucket_data`** holds the encrypted vault (already created).
+2. In the app: **Settings → Sync → Create token on GitHub**. The page opens pre-filled: choose *Only select repositories → idea_bucket_data*, *Contents: Read and write*, then **Generate token** and copy it.
+3. Paste it in the app and tap **Save & sync**.
+4. Tap **Copy link** or **Share link** and open it once on your computer (send it to yourself). That browser is now paired and stays paired. The secret is in the part after `#`, which browsers never send to any server.
+
+The vault is encrypted with XChaCha20-Poly1305 using a key generated on the phone; GitHub only ever stores ciphertext.
+
 ## Install
 
 1. Open the [latest release](https://github.com/JeyaVardhan-L/idea_bucket/releases/latest) on your Android phone and download `idea-bucket-<version>.apk`.
@@ -73,4 +92,8 @@ Code layout:
 - `plugins/`: config plugins for the app shortcut, release signing and ABI selection
 - `.github/workflows/android.yml`: CI (typecheck → lint → tests → prebuild → signed APK → GitHub Release)
 
-Every push to `main` builds a signed APK and publishes it as release `v0.<phase>.<run>`.
+Every push to `main` builds a signed APK and publishes it as release `v0.<phase>.<run>` (pushes to `v2-*` branches publish pre-releases). Changes under `web/` or `src/core/` deploy the website (`.github/workflows/pages.yml`).
+
+Website: `cd web && npm ci && npm run dev`. It reuses `src/core` (sync, encryption, re-sort, graph) through the `@core` alias.
+
+Icons are generated from `src/core/logo.ts`: `npx tsx scripts/make-icons.ts`.

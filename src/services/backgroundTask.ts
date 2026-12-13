@@ -13,6 +13,8 @@ TaskManager.defineTask(QUEUE_TASK, async () => {
     await kick();
     await runAudioRetention().catch(() => 0);
     await rescheduleDigest();
+    const { syncNow } = await import('./syncService');
+    await syncNow();
     return BackgroundTask.BackgroundTaskResult.Success;
   } catch {
     return BackgroundTask.BackgroundTaskResult.Failed;

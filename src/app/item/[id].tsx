@@ -1,23 +1,34 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatDateTime, isValidIsoDate } from '../../core/dates';
+import { buildGraph } from '../../core/graph';
 import { ITEM_TYPES, type Item } from '../../core/types';
+import { emptyState } from '../../core/vault';
 import * as repo from '../../db/repo';
-import { Chip, ItemRow, TypeIcon } from '../../ui/components';
+import { Button, Chip, ItemRow, Label, SectionHeader, TypeIcon } from '../../ui/components';
 import { useQuery } from '../../ui/hooks';
-import { TYPE_META, usePalette } from '../../ui/theme';
+import { FONTS, SPACE, TYPE_META, usePalette, useTypeColor } from '../../ui/theme';
 
 export default function ItemDetail() {
   const p = usePalette();
+  const typeColor = useTypeColor();
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const item = useQuery(() => repo.getItem(id), null as Item | null, [id]);
-  const sources = useQuery(() => repo.sourcesForItem(id), [], [id]);
-  const related = useQuery(() => repo.linkedItems(id), [], [id]);
+  const itemId = id ?? '';
+
+  const item = useQuery(() => repo.getItem(itemId), null as Item | null, [itemId]);
+  const sources = useQuery(() => repo.sourcesForItem(itemId), [], [itemId]);
+  const related = useQuery(() => repo.linkedItems(itemId), [], [itemId]);
+  const vault = useQuery(repo.loadVaultState, emptyState(), [itemId]);
+
   const [text, setText] = useState('');
   const [person, setPerson] = useState('');
   const [due, setDue] = useState('');
+  const [expandedSources, setExpandedSources] = useState<Record<number, boolean>>({});
 
   const [synced, setSynced] = useState<Item | null>(null);
   if (item && synced !== item) {
@@ -27,9 +38,33 @@ export default function ItemDetail() {
     setDue(item.due_date ?? '');
   }
 
+  const similar = useMemo(() => {
+    if (!item) return [];
+    const g = buildGraph(vault, { includeDone: true, includePeople: false });
+    const relatedIds = new Set(related.map((r) => r.id));
+    const itemMap = new Map<string, Item>(vault.items.map((it) => [it.id, it]));
+    const matches: { item: Item; strength: number }[] = [];
+    for (const e of g.edges) {
+      if (e.kind !== 'similar') continue;
+      const otherId = e.source === item.id ? e.target : e.target === item.id ? e.source : null;
+      if (!otherId || relatedIds.has(otherId)) continue;
+      const other = itemMap.get(otherId);
+      if (other && !other.deleted_at) {
+        matches.push({ item: other, strength: e.strength });
+      }
+    }
+    matches.sort((a, b) => b.strength - a.strength);
+    return matches.slice(0, 5).map((m) => m.item);
+  }, [item, related, vault]);
+
   if (!item) return <View style={{ flex: 1, backgroundColor: p.bg }} />;
 
-  const dirty = text.trim() !== item.text || (person.trim() || null) !== item.person || (due.trim() || null) !== item.due_date;
+  const done = item.status === 'done';
+  const dirty =
+    text.trim() !== item.text ||
+    (person.trim() || null) !== item.person ||
+    (due.trim() || null) !== item.due_date;
+
   const save = async () => {
     const d = due.trim();
     if (d && !isValidIsoDate(d)) {
@@ -37,102 +72,282 @@ export default function ItemDetail() {
       return;
     }
     if (!text.trim()) return;
-    await repo.updateItem(item.id, { text: text.trim(), person: person.trim() || null, due_date: d || null });
+    await repo.updateItem(item.id, {
+      text: text.trim(),
+      person: person.trim() || null,
+      due_date: d || null,
+    });
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
-  const remove = () =>
-    Alert.alert('Delete item?', 'The original recording transcript is kept.', [
+
+  const toggleDone = () => {
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    void repo.updateItem(item.id, { status: done ? 'open' : 'done' });
+  };
+
+  const moveToTrash = () => {
+    Alert.alert('Move to trash?', 'You can restore this item from Trash later. The recording transcript is kept.', [
       { text: 'Cancel', style: 'cancel' },
       {
-        text: 'Delete',
+        text: 'Move to trash',
         style: 'destructive',
         onPress: async () => {
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
           await repo.deleteItem(item.id);
           router.back();
         },
       },
     ]);
+  };
 
-  const input = [styles.input, { color: p.text, backgroundColor: p.card, borderColor: p.border }];
+  const toggleSource = (idx: number) => {
+    setExpandedSources((cur) => ({ ...cur, [idx]: !cur[idx] }));
+  };
+
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: p.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ title: TYPE_META[item.type].label }} />
-      <View style={styles.rowBetween}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <TypeIcon type={item.type} />
-          <Text style={{ color: p.textDim }}>
-            {item.count > 1 ? `Came up ${item.count} times · ` : ''}last {formatDateTime(item.last_seen_at)}
-          </Text>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: p.bg }}
+      contentContainerStyle={{ paddingBottom: insets.bottom + SPACE[12] }}
+      keyboardShouldPersistTaps="handled"
+    >
+      <Stack.Screen options={{ title: TYPE_META[item.type].label.toUpperCase() }} />
+
+      <View style={styles.sectionPad}>
+        <View style={styles.topMetaRow}>
+          <View style={styles.metaBadge}>
+            <TypeIcon type={item.type} size={16} />
+            <Text style={[styles.monoText, { color: p.muted }]}>
+              {item.count > 1 ? `×${item.count} · ` : ''}
+              {formatDateTime(item.last_seen_at)}
+            </Text>
+          </View>
+
+          <Button
+            label={done ? 'Done' : 'Mark done'}
+            variant={done ? 'solid' : 'line'}
+            size="sm"
+            icon={done ? 'checkmark-circle' : 'ellipse-outline'}
+            onPress={toggleDone}
+          />
         </View>
-        <Pressable
-          onPress={() => void repo.updateItem(item.id, { status: item.status === 'done' ? 'open' : 'done' })}
-          style={[styles.doneBtn, { borderColor: item.status === 'done' ? p.ok : p.border }]}
-        >
-          <Ionicons name={item.status === 'done' ? 'checkmark-circle' : 'ellipse-outline'} size={18} color={item.status === 'done' ? p.ok : p.textDim} />
-          <Text style={{ color: p.text, marginLeft: 6 }}>{item.status === 'done' ? 'Done' : 'Mark done'}</Text>
-        </Pressable>
+
+        <TextInput
+          value={text}
+          onChangeText={setText}
+          multiline
+          placeholder="Item text…"
+          placeholderTextColor={p.faint}
+          style={[styles.heroInput, { color: p.ink, borderBottomColor: p.lineStrong }]}
+        />
+
+        <Label style={styles.fieldLabel}>Type</Label>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.typeScroll}>
+          {ITEM_TYPES.map((t) => (
+            <Chip
+              key={t}
+              label={TYPE_META[t].label}
+              active={item.type === t}
+              dotColor={typeColor(t)}
+              onPress={() => void repo.updateItem(item.id, { type: t })}
+            />
+          ))}
+        </ScrollView>
+
+        <View style={styles.twoCol}>
+          <View style={styles.col}>
+            <Label style={styles.fieldLabel}>Person</Label>
+            <TextInput
+              value={person}
+              onChangeText={setPerson}
+              placeholder="—"
+              placeholderTextColor={p.faint}
+              style={[styles.lineInput, { color: p.ink, borderBottomColor: p.lineStrong }]}
+            />
+          </View>
+          <View style={styles.col}>
+            <Label style={styles.fieldLabel}>Due (YYYY-MM-DD)</Label>
+            <TextInput
+              value={due}
+              onChangeText={setDue}
+              placeholder="—"
+              placeholderTextColor={p.faint}
+              autoCapitalize="none"
+              autoCorrect={false}
+              style={[styles.lineInput, styles.monoInput, { color: p.ink, borderBottomColor: p.lineStrong }]}
+            />
+          </View>
+        </View>
+
+        <View style={styles.actionsRow}>
+          <Button
+            label="Move to trash"
+            variant="line"
+            size="sm"
+            danger
+            icon="trash-outline"
+            onPress={moveToTrash}
+          />
+          <Button
+            label="Save changes"
+            variant="solid"
+            size="sm"
+            disabled={!dirty}
+            onPress={() => void save()}
+          />
+        </View>
       </View>
 
-      <Text style={[styles.label, { color: p.textDim }]}>Text</Text>
-      <TextInput value={text} onChangeText={setText} multiline style={[...input, { minHeight: 72 }]} placeholderTextColor={p.textFaint} />
-
-      <Text style={[styles.label, { color: p.textDim }]}>Type</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        {ITEM_TYPES.map((t) => (
-          <Chip key={t} label={TYPE_META[t].label} active={item.type === t} onPress={() => void repo.updateItem(item.id, { type: t })} />
-        ))}
-      </ScrollView>
-
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.label, { color: p.textDim }]}>Person</Text>
-          <TextInput value={person} onChangeText={setPerson} placeholder="—" style={input} placeholderTextColor={p.textFaint} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.label, { color: p.textDim }]}>Due (YYYY-MM-DD)</Text>
-          <TextInput value={due} onChangeText={setDue} placeholder="—" style={input} placeholderTextColor={p.textFaint} autoCapitalize="none" />
-        </View>
-      </View>
-
-      <View style={[styles.rowBetween, { marginTop: 16 }]}>
-        <Pressable onPress={remove} style={[styles.btn, { borderColor: p.danger }]}>
-          <Ionicons name="trash-outline" size={16} color={p.danger} />
-          <Text style={{ color: p.danger, marginLeft: 6 }}>Delete</Text>
-        </Pressable>
-        <Pressable onPress={save} disabled={!dirty} style={[styles.btn, { backgroundColor: dirty ? p.accent : p.cardAlt, borderColor: 'transparent' }]}>
-          <Text style={{ color: dirty ? '#fff' : p.textFaint, fontWeight: '600' }}>Save changes</Text>
-        </Pressable>
-      </View>
-
-      <Text style={[styles.h2, { color: p.text }]}>What you said</Text>
-      {sources.length === 0 ? <Text style={{ color: p.textFaint }}>No source recorded.</Text> : null}
-      {sources.map((s, i) => (
-        <View key={`${s.capture_id}-${i}`} style={[styles.source, { backgroundColor: p.card, borderColor: p.border }]}>
-          <Text style={{ color: p.textDim, fontSize: 12, marginBottom: 4 }}>{formatDateTime(s.capture_created_at ?? s.created_at)}</Text>
-          <Text style={{ color: p.text, fontStyle: 'italic' }}>“{s.excerpt}”</Text>
-          {s.transcript && s.transcript.trim() !== s.excerpt.trim() ? (
-            <Text style={{ color: p.textFaint, fontSize: 12, marginTop: 6 }}>Full transcript: {s.transcript}</Text>
-          ) : null}
-        </View>
-      ))}
+      <SectionHeader title="What you said" count={sources.length} />
+      {sources.length === 0 ? (
+        <Text style={[styles.emptySmall, { color: p.faint }]}>No source recorded.</Text>
+      ) : (
+        sources.map((s, i) => {
+          const hasFull = !!s.transcript && s.transcript.trim() !== s.excerpt.trim();
+          const expanded = !!expandedSources[i];
+          return (
+            <View key={`${s.capture_id}-${i}`} style={[styles.sourceRow, { borderBottomColor: p.line }]}>
+              <Text style={[styles.monoText, { color: p.faint, marginBottom: 4 }]}>
+                {formatDateTime(s.capture_created_at ?? s.created_at)}
+              </Text>
+              <Text style={[styles.excerptText, { color: p.ink }]}>“{s.excerpt}”</Text>
+              {hasFull ? (
+                <Pressable
+                  onPress={() => toggleSource(i)}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel={expanded ? 'Hide full transcript' : 'Show full transcript'}
+                  style={styles.transcriptToggle}
+                >
+                  <Ionicons
+                    name={expanded ? 'chevron-up' : 'chevron-down'}
+                    size={13}
+                    color={p.muted}
+                  />
+                  <Text style={[styles.monoText, { color: p.muted }]}>
+                    {expanded ? 'HIDE FULL TRANSCRIPT' : 'FULL TRANSCRIPT'}
+                  </Text>
+                </Pressable>
+              ) : null}
+              {hasFull && expanded ? (
+                <Text style={[styles.fullTranscript, { color: p.muted, borderLeftColor: p.lineStrong }]}>
+                  {s.transcript}
+                </Text>
+              ) : null}
+            </View>
+          );
+        })
+      )}
 
       {related.length ? (
-        <>
-          <Text style={[styles.h2, { color: p.text }]}>Related</Text>
+        <View style={styles.linkedSection}>
+          <SectionHeader title="Related" count={related.length} />
           {related.map((r) => (
             <ItemRow key={r.id} item={r} compact />
           ))}
-        </>
+        </View>
+      ) : null}
+
+      {similar.length ? (
+        <View style={styles.linkedSection}>
+          <SectionHeader title="Similar" count={similar.length} />
+          {similar.map((r) => (
+            <ItemRow key={r.id} item={r} compact />
+          ))}
+        </View>
       ) : null}
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  label: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', marginTop: 16, marginBottom: 6 },
-  input: { borderWidth: 1, borderRadius: 10, padding: 10, fontSize: 15 },
-  doneBtn: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 16, paddingHorizontal: 10, paddingVertical: 5 },
-  btn: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10 },
-  h2: { fontSize: 16, fontWeight: '700', marginTop: 28, marginBottom: 10 },
-  source: { borderWidth: 1, borderRadius: 10, padding: 10, marginBottom: 8 },
+  sectionPad: {
+    paddingHorizontal: SPACE[4],
+    paddingTop: SPACE[2],
+    paddingBottom: SPACE[5],
+  },
+  topMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: SPACE[3],
+  },
+  metaBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  monoText: {
+    fontFamily: FONTS.mono,
+    fontSize: 11,
+  },
+  heroInput: {
+    fontFamily: FONTS.semibold,
+    fontSize: 20,
+    lineHeight: 28,
+    paddingVertical: SPACE[2],
+    borderBottomWidth: 1,
+    minHeight: 68,
+  },
+  fieldLabel: {
+    marginTop: SPACE[4],
+    marginBottom: SPACE[2],
+  },
+  typeScroll: {
+    flexGrow: 0,
+  },
+  twoCol: {
+    flexDirection: 'row',
+    gap: SPACE[4],
+  },
+  col: {
+    flex: 1,
+  },
+  lineInput: {
+    borderBottomWidth: 1,
+    paddingVertical: 8,
+    fontFamily: FONTS.regular,
+    fontSize: 15,
+  },
+  monoInput: {
+    fontFamily: FONTS.mono,
+    fontSize: 14,
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: SPACE[5],
+  },
+  emptySmall: {
+    fontFamily: FONTS.regular,
+    fontSize: 13,
+    padding: SPACE[4],
+  },
+  sourceRow: {
+    paddingHorizontal: SPACE[4],
+    paddingVertical: SPACE[3],
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  excerptText: {
+    fontFamily: FONTS.regular,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  transcriptToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: SPACE[2],
+  },
+  fullTranscript: {
+    fontFamily: FONTS.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: SPACE[2],
+    paddingLeft: SPACE[3],
+    borderLeftWidth: 2,
+  },
+  linkedSection: {
+    marginTop: SPACE[4],
+  },
 });

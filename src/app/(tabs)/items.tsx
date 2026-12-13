@@ -1,13 +1,24 @@
 import { Ionicons } from '@expo/vector-icons';
+import { FlashList, type ListRenderItemInfo } from '@shopify/flash-list';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ScrollView, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
-import { applyFilter, DEFAULT_FILTER, distinctPeople, groupByPerson, groupByType, type ItemFilter, type ItemView } from '../../core/filters';
-import { ITEM_TYPES } from '../../core/types';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import Animated, { FadeInDown, LinearTransition, useReducedMotion } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  applyFilter,
+  DEFAULT_FILTER,
+  distinctPeople,
+  groupByPerson,
+  groupByType,
+  type ItemFilter,
+  type ItemView,
+} from '../../core/filters';
+import { ITEM_TYPES, type Item, type ItemType } from '../../core/types';
 import * as repo from '../../db/repo';
-import { Chip, Empty, ItemRow, TypeIcon } from '../../ui/components';
+import { Button, Chip, Empty, ItemRow, QueuePill, SectionHeader } from '../../ui/components';
 import { useQuery } from '../../ui/hooks';
-import { TYPE_META, usePalette } from '../../ui/theme';
+import { FONTS, SPACE, TYPE_META, usePalette, useTypeColor } from '../../ui/theme';
 
 const VIEWS: { key: ItemView; label: string }[] = [
   { key: 'all', label: 'All' },
@@ -17,124 +28,274 @@ const VIEWS: { key: ItemView; label: string }[] = [
   { key: 'person', label: 'By person' },
 ];
 
+type ListRow =
+  | { kind: 'header'; key: string; title: string; count: number; type: ItemType | null }
+  | { kind: 'item'; key: string; item: Item };
+
 export default function ItemsScreen() {
   const p = usePalette();
+  const typeColor = useTypeColor();
+  const insets = useSafeAreaInsets();
+  const reducedMotion = useReducedMotion();
   const all = useQuery(repo.listItems, []);
   const [f, setF] = useState<ItemFilter>(DEFAULT_FILTER);
   const [now, setNow] = useState(() => Date.now());
   const [showFilters, setShowFilters] = useState(false);
+
   useFocusEffect(useCallback(() => setNow(Date.now()), []));
 
   const people = useMemo(() => distinctPeople(all), [all]);
   const filtered = useMemo(() => applyFilter(all, f, now), [all, f, now]);
-  const sections = useMemo(() => {
-    if (f.view === 'person') return groupByPerson(filtered);
-    if (f.view === 'recurring') return filtered.length ? [{ key: 'recurring', title: 'Most recurring first', type: null, data: filtered }] : [];
-    return groupByType(filtered);
+
+  const { rows, stickyIndices } = useMemo(() => {
+    const sections =
+      f.view === 'person'
+        ? groupByPerson(filtered)
+        : f.view === 'recurring'
+          ? filtered.length
+            ? [{ key: 'recurring', title: 'Most recurring', type: null, data: filtered }]
+            : []
+          : groupByType(filtered);
+
+    const out: ListRow[] = [];
+    const sticky: number[] = [];
+    for (const sec of sections) {
+      sticky.push(out.length);
+      out.push({
+        kind: 'header',
+        key: `hdr:${sec.key}`,
+        title: sec.title,
+        count: sec.data.length,
+        type: sec.type,
+      });
+      for (const item of sec.data) {
+        out.push({ kind: 'item', key: item.id, item });
+      }
+    }
+    return { rows: out, stickyIndices: sticky };
   }, [filtered, f.view]);
 
   const set = (patch: Partial<ItemFilter>) => setF((cur) => ({ ...cur, ...patch }));
-  const toggleType = (t: (typeof ITEM_TYPES)[number]) =>
+  const toggleType = (t: ItemType) =>
     set({ types: f.types.includes(t) ? f.types.filter((x) => x !== t) : [...f.types, t] });
   const activeFilters = f.types.length + (f.person ? 1 : 0) + (f.status !== 'open' ? 1 : 0);
 
+  const renderRow = useCallback(({ item }: ListRenderItemInfo<ListRow>) => {
+    if (item.kind === 'header') {
+      return <SectionHeader title={item.title} count={item.count} type={item.type} />;
+    }
+    return <ItemRow item={item.item} />;
+  }, []);
+
+  const keyExtractor = useCallback((row: ListRow) => row.key, []);
+  const getItemType = useCallback((row: ListRow) => row.kind, []);
+
   return (
-    <View style={{ flex: 1, backgroundColor: p.bg }}>
-      <View style={[styles.search, { backgroundColor: p.card, borderColor: p.border }]}>
-        <Ionicons name="search" size={16} color={p.textFaint} />
+    <View style={[styles.screen, { backgroundColor: p.bg, paddingTop: insets.top + SPACE[2] }]}>
+      <View style={styles.headerRow}>
+        <Text style={[styles.title, { color: p.ink }]}>Items</Text>
+        <View style={styles.headerRight}>
+          <QueuePill />
+          <Pressable
+            onPress={() => setShowFilters((v) => !v)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Toggle filters"
+            style={[
+              styles.filterBtn,
+              {
+                borderColor: activeFilters > 0 || showFilters ? p.ink : p.lineStrong,
+                backgroundColor: activeFilters > 0 ? p.ink : p.panel,
+              },
+            ]}
+          >
+            <Ionicons
+              name={showFilters ? 'options' : 'options-outline'}
+              size={16}
+              color={activeFilters > 0 ? p.bg : p.ink}
+            />
+            {activeFilters > 0 ? (
+              <Text style={[styles.filterCount, { color: p.bg }]}>{activeFilters}</Text>
+            ) : null}
+          </Pressable>
+        </View>
+      </View>
+
+      <View style={[styles.searchRow, { borderBottomColor: p.lineStrong }]}>
+        <Ionicons name="search" size={16} color={p.faint} />
         <TextInput
           value={f.query}
           onChangeText={(q) => set({ query: q })}
-          placeholder="Search items"
-          placeholderTextColor={p.textFaint}
-          style={{ flex: 1, color: p.text, marginLeft: 8, paddingVertical: 8 }}
+          placeholder="Search items or people…"
+          placeholderTextColor={p.faint}
+          style={[styles.searchInput, { color: p.ink }]}
           returnKeyType="search"
           autoCorrect={false}
         />
-        {f.query ? <Ionicons name="close-circle" size={16} color={p.textFaint} onPress={() => set({ query: '' })} /> : null}
-        <Ionicons
-          name={showFilters ? 'options' : 'options-outline'}
-          size={20}
-          color={activeFilters ? p.accent : p.textDim}
-          style={{ marginLeft: 12 }}
-          onPress={() => setShowFilters((v) => !v)}
-          accessibilityLabel="Filters"
-        />
+        {f.query ? (
+          <Pressable onPress={() => set({ query: '' })} hitSlop={8} accessibilityLabel="Clear search">
+            <Ionicons name="close-circle" size={17} color={p.faint} />
+          </Pressable>
+        ) : null}
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips} contentContainerStyle={{ paddingHorizontal: 16 }}>
-        {VIEWS.map((v) => (
-          <Chip key={v.key} label={v.label} active={f.view === v.key} onPress={() => set({ view: v.key })} />
-        ))}
-      </ScrollView>
+      <Animated.View layout={reducedMotion ? undefined : LinearTransition.springify()}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.chipsScroll}
+          contentContainerStyle={styles.chipsContent}
+        >
+          {VIEWS.map((v) => (
+            <Chip key={v.key} label={v.label} active={f.view === v.key} onPress={() => set({ view: v.key })} />
+          ))}
+        </ScrollView>
 
-      {showFilters ? (
-        <View style={{ paddingBottom: 4 }}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips} contentContainerStyle={{ paddingHorizontal: 16 }}>
-            {(['open', 'done', 'all'] as const).map((s) => (
-              <Chip key={s} label={s === 'all' ? 'Open + done' : s === 'open' ? 'Open' : 'Done'} active={f.status === s} onPress={() => set({ status: s })} />
-            ))}
-          </ScrollView>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips} contentContainerStyle={{ paddingHorizontal: 16 }}>
-            {ITEM_TYPES.map((t) => (
-              <Chip key={t} label={TYPE_META[t].label} active={f.types.includes(t)} onPress={() => toggleType(t)} icon={<TypeIcon type={t} size={14} />} />
-            ))}
-          </ScrollView>
-          {people.length ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chips} contentContainerStyle={{ paddingHorizontal: 16 }}>
-              {people.map((person) => (
+        {showFilters ? (
+          <Animated.View
+            entering={reducedMotion ? undefined : FadeInDown.springify()}
+            style={[styles.filterSheet, { borderBottomColor: p.line, backgroundColor: p.panel }]}
+          >
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsContent}>
+              {(['open', 'done', 'all'] as const).map((s) => (
                 <Chip
-                  key={person}
-                  label={person}
-                  active={f.person?.toLowerCase() === person.toLowerCase()}
-                  onPress={() => set({ person: f.person?.toLowerCase() === person.toLowerCase() ? null : person })}
-                  icon={<Ionicons name="person-outline" size={13} color={p.textDim} />}
+                  key={s}
+                  label={s === 'all' ? 'Open + done' : s === 'open' ? 'Open' : 'Done'}
+                  active={f.status === s}
+                  onPress={() => set({ status: s })}
                 />
               ))}
             </ScrollView>
-          ) : null}
-          {activeFilters || f.query ? (
-            <Text onPress={() => setF({ ...DEFAULT_FILTER, view: f.view })} style={{ color: p.accent, paddingHorizontal: 16, paddingVertical: 4 }}>
-              Clear filters
-            </Text>
-          ) : null}
-        </View>
-      ) : null}
 
-      <SectionList
-        sections={sections}
-        keyExtractor={(i) => i.id}
-        renderItem={({ item }) => <ItemRow item={item} />}
-        renderSectionHeader={({ section }) => (
-          <View style={[styles.sectionHeader, { backgroundColor: p.bg }]}>
-            {section.type ? <TypeIcon type={section.type} size={16} /> : null}
-            <Text style={[styles.sectionTitle, { color: p.textDim }]}>
-              {section.title} · {section.data.length}
-            </Text>
-          </View>
-        )}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsContent}>
+              {ITEM_TYPES.map((t) => (
+                <Chip
+                  key={t}
+                  label={TYPE_META[t].label}
+                  active={f.types.includes(t)}
+                  dotColor={typeColor(t)}
+                  onPress={() => toggleType(t)}
+                />
+              ))}
+            </ScrollView>
+
+            {people.length ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsContent}>
+                {people.map((person) => (
+                  <Chip
+                    key={person}
+                    label={`@${person}`}
+                    active={f.person?.toLowerCase() === person.toLowerCase()}
+                    onPress={() =>
+                      set({ person: f.person?.toLowerCase() === person.toLowerCase() ? null : person })
+                    }
+                  />
+                ))}
+              </ScrollView>
+            ) : null}
+
+            {activeFilters > 0 || f.query ? (
+              <View style={styles.clearRow}>
+                <Button
+                  label="Clear filters"
+                  variant="quiet"
+                  size="sm"
+                  onPress={() => setF({ ...DEFAULT_FILTER, view: f.view })}
+                />
+              </View>
+            ) : null}
+          </Animated.View>
+        ) : null}
+      </Animated.View>
+
+      <FlashList
+        data={rows}
+        keyExtractor={keyExtractor}
+        getItemType={getItemType}
+        renderItem={renderRow}
+        stickyHeaderIndices={stickyIndices}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.listContent}
         ListEmptyComponent={
           <Empty
             text={
               all.length === 0
                 ? 'No items yet. Record a thought on the Capture tab.'
                 : f.view === 'recurring'
-                  ? 'No recurring thoughts yet. When you say the same thing twice it shows up here.'
+                  ? 'No recurring thoughts yet. Mentioning something twice brings it here.'
                   : 'Nothing matches these filters.'
             }
           />
         }
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 }}
-        stickySectionHeadersEnabled
-        keyboardShouldPersistTaps="handled"
       />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  search: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginTop: 8, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1 },
-  chips: { flexGrow: 0, paddingVertical: 6 },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8 },
-  sectionTitle: { fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.6 },
+  screen: {
+    flex: 1,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: SPACE[4],
+    paddingBottom: SPACE[2],
+  },
+  title: {
+    fontFamily: FONTS.bold,
+    fontSize: 28,
+    letterSpacing: -0.6,
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACE[2],
+  },
+  filterBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  filterCount: {
+    fontFamily: FONTS.monoBold,
+    fontSize: 11,
+  },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: SPACE[4],
+    borderBottomWidth: 1,
+    paddingVertical: 6,
+    gap: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontFamily: FONTS.regular,
+    fontSize: 15,
+    paddingVertical: 4,
+  },
+  chipsScroll: {
+    flexGrow: 0,
+  },
+  chipsContent: {
+    paddingHorizontal: SPACE[4],
+    paddingVertical: SPACE[2],
+  },
+  filterSheet: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingVertical: SPACE[1],
+  },
+  clearRow: {
+    paddingHorizontal: SPACE[3],
+    alignItems: 'flex-start',
+  },
+  listContent: {
+    paddingBottom: SPACE[8],
+  },
 });

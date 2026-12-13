@@ -1,54 +1,287 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { describeDueDate, localDateString } from '../core/dates';
-import type { Item } from '../core/types';
+import React, { useEffect, useRef } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type AccessibilityState,
+  type Insets,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
+import ReanimatedSwipeable, {
+  SwipeDirection,
+  type SwipeableMethods,
+} from 'react-native-gesture-handler/ReanimatedSwipeable';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
+import { describeDueDate, formatTime, localDateString } from '../core/dates';
+import { SPECTRUM } from '../core/design';
+import type { Item, ItemType } from '../core/types';
 import * as repo from '../db/repo';
+import { useSyncStatus } from '../services/syncService';
+import { formatBytes, useUpdate } from '../services/updater';
 import { useQuery } from './hooks';
-import { TYPE_META, usePalette } from './theme';
+import { FONTS, MOTION, RADIUS, SPACE, TYPE_META, usePalette, useTypeColor } from './theme';
 
-export function TypeIcon({ type, size = 18 }: { type: Item['type']; size?: number }) {
-  const m = TYPE_META[type];
-  return <Ionicons name={m.icon as keyof typeof Ionicons.glyphMap} size={size} color={m.color} />;
+export function TypeIcon({ type, size = 16 }: { type: ItemType; size?: number }) {
+  const typeColor = useTypeColor();
+  const meta = TYPE_META[type];
+  return <Ionicons name={meta.icon as keyof typeof Ionicons.glyphMap} size={size} color={typeColor(type)} />;
 }
 
-export function ItemRow({ item, compact = false }: { item: Item; compact?: boolean }) {
-  const p = usePalette();
-  const done = item.status === 'done';
-  const toggle = () => void repo.updateItem(item.id, { status: done ? 'open' : 'done' });
+export function StripeAccent({ size = 'sm' }: { size?: 'sm' | 'md' }) {
+  const barW = size === 'md' ? 16 : 12;
+  const barH = size === 'md' ? 4 : 3;
+  const gap = size === 'md' ? 3 : 2;
+  return (
+    <View style={[styles.stripeWrap, { gap }]}>
+      <View style={{ width: barW, height: barH, borderRadius: 1, backgroundColor: SPECTRUM[3] }} />
+      <View style={{ width: barW, height: barH, borderRadius: 1, backgroundColor: SPECTRUM[4], marginLeft: 6 }} />
+      <View style={{ width: barW, height: barH, borderRadius: 1, backgroundColor: SPECTRUM[5], marginLeft: 12 }} />
+    </View>
+  );
+}
+
+export interface PressableScaleProps {
+  children: React.ReactNode;
+  onPress?: () => void;
+  disabled?: boolean;
+  style?: StyleProp<ViewStyle>;
+  hitSlop?: number | Insets;
+  accessibilityRole?: 'button' | 'link' | 'checkbox' | 'none';
+  accessibilityLabel?: string;
+  accessibilityState?: AccessibilityState;
+  testID?: string;
+}
+
+export function PressableScale({
+  children,
+  onPress,
+  disabled,
+  style,
+  hitSlop,
+  accessibilityRole = 'button',
+  accessibilityLabel,
+  accessibilityState,
+  testID,
+}: PressableScaleProps) {
+  const scale = useSharedValue(1);
+  const reducedMotion = useReducedMotion();
+
+  const animStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
   return (
     <Pressable
-      onPress={() => router.push({ pathname: '/item/[id]', params: { id: item.id } })}
-      style={({ pressed }) => [styles.row, { backgroundColor: pressed ? p.cardAlt : p.card, borderColor: p.border }]}
-      accessibilityRole="button"
-      accessibilityLabel={`${TYPE_META[item.type].label}: ${item.text}`}
+      onPress={onPress}
+      disabled={disabled}
+      hitSlop={hitSlop}
+      accessibilityRole={accessibilityRole}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={accessibilityState}
+      testID={testID}
+      onPressIn={() => {
+        if (!reducedMotion && !disabled) {
+          scale.set(withSpring(0.97, MOTION.springSnappy));
+        }
+      }}
+      onPressOut={() => {
+        if (!reducedMotion) {
+          scale.set(withSpring(1, MOTION.springSnappy));
+        }
+      }}
     >
-      <Pressable onPress={toggle} hitSlop={12} accessibilityRole="checkbox" accessibilityState={{ checked: done }} accessibilityLabel="Mark done">
-        <Ionicons name={done ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={done ? p.ok : p.textFaint} />
-      </Pressable>
-      <View style={{ flex: 1, marginLeft: 10 }}>
-        <Text
-          style={[styles.text, { color: done ? p.textFaint : p.text, textDecorationLine: done ? 'line-through' : 'none' }]}
-          numberOfLines={compact ? 2 : 4}
-        >
-          {item.text}
-        </Text>
-        <View style={styles.meta}>
-          <TypeIcon type={item.type} size={13} />
-          {item.person ? <Text style={[styles.metaText, { color: p.textDim }]}>{item.person}</Text> : null}
-          {item.due_date ? (
-            <Text style={[styles.metaText, { color: item.due_date < localDateString(new Date()) && !done ? p.danger : p.textDim }]}>
-              ⏰ {describeDueDate(item.due_date, new Date())}
-            </Text>
-          ) : null}
-        </View>
-      </View>
-      {item.count > 1 ? (
-        <View style={[styles.badge, { backgroundColor: p.accent }]}>
-          <Text style={styles.badgeText}>×{item.count}</Text>
-        </View>
-      ) : null}
+      <Animated.View style={[style, animStyle]}>{children}</Animated.View>
     </Pressable>
+  );
+}
+
+export function Label({ children, style }: { children: React.ReactNode; style?: StyleProp<TextStyle> }) {
+  const p = usePalette();
+  return <Text style={[styles.label, { color: p.muted }, style]}>{children}</Text>;
+}
+
+export function Panel({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
+  const p = usePalette();
+  return <View style={[styles.panel, { backgroundColor: p.panel, borderColor: p.line }, style]}>{children}</View>;
+}
+
+export function Row({
+  children,
+  onPress,
+  last = false,
+  style,
+  accessibilityLabel,
+}: {
+  children: React.ReactNode;
+  onPress?: () => void;
+  last?: boolean;
+  style?: StyleProp<ViewStyle>;
+  accessibilityLabel?: string;
+}) {
+  const p = usePalette();
+  const baseStyle = [styles.genericRow, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: p.line }, style];
+  if (onPress) {
+    return (
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        style={({ pressed }) => [baseStyle, pressed && { backgroundColor: p.panelHi }]}
+      >
+        {children}
+      </Pressable>
+    );
+  }
+  return <View style={baseStyle}>{children}</View>;
+}
+
+export type ButtonVariant = 'tally' | 'solid' | 'line' | 'quiet';
+
+export function Button({
+  label,
+  onPress,
+  variant = 'line',
+  icon,
+  disabled = false,
+  loading = false,
+  danger = false,
+  size = 'md',
+  style,
+  accessibilityLabel,
+  testID,
+}: {
+  label: string;
+  onPress: () => void;
+  variant?: ButtonVariant;
+  icon?: keyof typeof Ionicons.glyphMap;
+  disabled?: boolean;
+  loading?: boolean;
+  danger?: boolean;
+  size?: 'sm' | 'md';
+  style?: StyleProp<ViewStyle>;
+  accessibilityLabel?: string;
+  testID?: string;
+}) {
+  const p = usePalette();
+  const isSolidTally = variant === 'tally';
+  const isSolidInk = variant === 'solid';
+  const isLine = variant === 'line';
+
+  const bg = isSolidTally ? p.tally : isSolidInk ? p.ink : 'transparent';
+  const borderColor = isLine ? (danger ? p.danger : p.lineStrong) : 'transparent';
+  const fg = isSolidTally ? p.onTally : isSolidInk ? p.bg : danger ? p.danger : variant === 'quiet' ? p.muted : p.ink;
+
+  return (
+    <PressableScale
+      onPress={onPress}
+      disabled={disabled || loading}
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ disabled: disabled || loading }}
+      testID={testID}
+      style={[
+        styles.btn,
+        size === 'sm' ? styles.btnSm : styles.btnMd,
+        { backgroundColor: bg, borderColor, borderWidth: isLine ? 1 : 0, opacity: disabled ? 0.42 : 1 },
+        style,
+      ]}
+    >
+      {loading ? (
+        <ActivityIndicator size="small" color={fg} />
+      ) : icon ? (
+        <Ionicons name={icon} size={size === 'sm' ? 14 : 16} color={fg} />
+      ) : null}
+      <Text style={[styles.btnText, size === 'sm' && styles.btnTextSm, { color: fg }]}>{label}</Text>
+    </PressableScale>
+  );
+}
+
+export function Chip({
+  label,
+  active,
+  onPress,
+  icon,
+  dotColor,
+  style,
+}: {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+  icon?: React.ReactNode;
+  dotColor?: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const p = usePalette();
+  const handlePress = () => {
+    void Haptics.selectionAsync();
+    onPress();
+  };
+  return (
+    <PressableScale
+      onPress={handlePress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      accessibilityLabel={label}
+      style={[
+        styles.chip,
+        {
+          backgroundColor: active ? p.ink : p.panel,
+          borderColor: active ? p.ink : p.lineStrong,
+        },
+        style,
+      ]}
+    >
+      {dotColor ? <View style={[styles.chipDot, { backgroundColor: dotColor }]} /> : null}
+      {icon}
+      <Text style={[styles.chipText, { color: active ? p.bg : p.muted }]}>{label}</Text>
+    </PressableScale>
+  );
+}
+
+export const SectionHeader = React.memo(function SectionHeader({
+  title,
+  count,
+  type,
+  style,
+}: {
+  title: string;
+  count?: number;
+  type?: ItemType | null;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const p = usePalette();
+  return (
+    <View style={[styles.sectionHeader, { backgroundColor: p.bg, borderBottomColor: p.line }, style]}>
+      <View style={styles.sectionLeft}>
+        <StripeAccent />
+        {type ? <TypeIcon type={type} size={13} /> : null}
+        <Text style={[styles.sectionTitle, { color: p.muted }]}>
+          {title.toUpperCase()}
+          {count != null ? ` · ${count}` : ''}
+        </Text>
+      </View>
+    </View>
+  );
+});
+
+export function Empty({ text, sub }: { text: string; sub?: string }) {
+  const p = usePalette();
+  return (
+    <View style={styles.emptyWrap}>
+      <Text style={[styles.emptyText, { color: p.muted }]}>{text}</Text>
+      {sub ? <Text style={[styles.emptySub, { color: p.faint }]}>{sub}</Text> : null}
+    </View>
   );
 }
 
@@ -57,51 +290,431 @@ export function QueuePill() {
   const q = useQuery(repo.queueCounts, { pending: 0, failed: 0 });
   if (!q.pending && !q.failed) return null;
   const failed = q.failed > 0;
+  const tone = failed ? p.danger : p.warn;
   return (
-    <Pressable
+    <PressableScale
       onPress={() => router.push('/queue')}
-      style={[styles.pill, { backgroundColor: failed ? `${p.danger}22` : p.cardAlt, borderColor: failed ? p.danger : p.border }]}
-      accessibilityRole="button"
       accessibilityLabel="Open processing queue"
+      style={[styles.pill, { borderColor: failed ? p.danger : p.lineStrong, backgroundColor: p.panel }]}
     >
-      <Ionicons name={failed ? 'alert-circle' : 'sync'} size={14} color={failed ? p.danger : p.textDim} />
-      <Text style={[styles.pillText, { color: failed ? p.danger : p.textDim }]}>
-        {q.pending ? `${q.pending} processing` : ''}
+      <View style={[styles.pillDot, { backgroundColor: tone }]} />
+      <Text style={[styles.pillText, { color: failed ? p.danger : p.ink }]}>
+        {q.pending ? `${q.pending} QUEUED` : ''}
         {q.pending && q.failed ? ' · ' : ''}
-        {q.failed ? `${q.failed} failed` : ''}
+        {q.failed ? `${q.failed} FAILED` : ''}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
-export function Chip({ label, active, onPress, icon }: { label: string; active: boolean; onPress: () => void; icon?: React.ReactNode }) {
+function formatAgo(ts: number): string {
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diffSec < 60) return 'JUST NOW';
+  const mins = Math.floor(diffSec / 60);
+  if (mins < 60) return `${mins}M AGO`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}H AGO`;
+  const days = Math.floor(hrs / 24);
+  return `${days}D AGO`;
+}
+
+export function formatSyncStrap(sync: ReturnType<typeof useSyncStatus>): string {
+  if (!sync.configured || sync.phase === 'off') return 'SYNC OFF';
+  if (sync.phase === 'syncing') return 'SYNCING…';
+  if (sync.phase === 'offline') return 'OFFLINE';
+  if (sync.phase === 'error') return 'SYNC ERROR';
+  if (sync.lastSyncAt) return `SYNCED ${formatAgo(sync.lastSyncAt)}`;
+  return 'SYNC READY';
+}
+
+export function SyncBadge() {
   const p = usePalette();
+  const sync = useSyncStatus();
+  const dotColor =
+    sync.phase === 'error'
+      ? p.danger
+      : sync.phase === 'offline' || sync.phase === 'syncing'
+        ? p.warn
+        : sync.configured
+          ? p.ok
+          : p.faint;
+
+  return (
+    <PressableScale
+      onPress={() => router.push('/sync')}
+      accessibilityLabel="Open sync settings"
+      style={[styles.pill, { borderColor: p.lineStrong, backgroundColor: p.panel }]}
+    >
+      <View style={[styles.pillDot, { backgroundColor: dotColor }]} />
+      <Text style={[styles.pillText, { color: sync.phase === 'error' ? p.danger : p.muted }]}>
+        {formatSyncStrap(sync)}
+      </Text>
+    </PressableScale>
+  );
+}
+
+export function UpdateBanner({ onPress }: { onPress?: () => void }) {
+  const p = usePalette();
+  const u = useUpdate();
+  const active = (u.phase === 'available' || u.phase === 'downloading' || u.phase === 'installing') && u.latest != null;
+  if (!active || !u.latest) return null;
+
+  const label =
+    u.phase === 'downloading'
+      ? `DOWNLOADING v${u.latest.version} · ${Math.round(u.progress * 100)}%`
+      : u.phase === 'installing'
+        ? `INSTALLING v${u.latest.version}…`
+        : `UPDATE AVAILABLE · v${u.latest.version} (${formatBytes(u.latest.sizeBytes)})`;
+
   return (
     <Pressable
-      onPress={onPress}
-      style={[styles.chip, { backgroundColor: active ? p.accent : p.card, borderColor: active ? p.accent : p.border }]}
+      onPress={onPress ?? (() => router.push('/settings'))}
       accessibilityRole="button"
-      accessibilityState={{ selected: active }}
+      accessibilityLabel={label}
+      style={({ pressed }) => [
+        styles.bannerRow,
+        { borderColor: p.line, backgroundColor: pressed ? p.panelHi : 'transparent' },
+      ]}
     >
-      {icon}
-      <Text style={{ color: active ? '#fff' : p.textDim, fontSize: 13, fontWeight: '600', marginLeft: icon ? 4 : 0 }}>{label}</Text>
+      <View style={[styles.pillDot, { backgroundColor: p.ok }]} />
+      <Text style={[styles.bannerText, { color: p.ink }]} numberOfLines={1}>
+        {label}
+      </Text>
+      <Ionicons name="arrow-forward" size={14} color={p.muted} />
     </Pressable>
   );
 }
 
-export function Empty({ text }: { text: string }) {
-  const p = usePalette();
-  return <Text style={{ color: p.textFaint, textAlign: 'center', marginTop: 32, paddingHorizontal: 24 }}>{text}</Text>;
+function SwipeActionLeft({ okColor, onTally, done }: { okColor: string; onTally: string; done: boolean }) {
+  return (
+    <View style={[styles.swipeLeft, { backgroundColor: okColor }]}>
+      <Ionicons name={done ? 'refresh' : 'checkmark'} size={18} color={onTally} />
+      <Text style={[styles.swipeLabel, { color: onTally }]}>{done ? 'REOPEN' : 'DONE'}</Text>
+    </View>
+  );
 }
+
+function SwipeActionRight({ tallyColor, onTally }: { tallyColor: string; onTally: string }) {
+  return (
+    <View style={[styles.swipeRight, { backgroundColor: tallyColor }]}>
+      <Text style={[styles.swipeLabel, { color: onTally }]}>TRASH</Text>
+      <Ionicons name="trash-outline" size={18} color={onTally} />
+    </View>
+  );
+}
+
+export const ItemRow = React.memo(function ItemRow({
+  item,
+  compact = false,
+  showTime = false,
+}: {
+  item: Item;
+  compact?: boolean;
+  showTime?: boolean;
+}) {
+  const p = usePalette();
+  const typeColor = useTypeColor();
+  const swipeRef = useRef<SwipeableMethods>(null);
+  const done = item.status === 'done';
+  const accent = typeColor(item.type);
+  const overdue = !!item.due_date && item.due_date < localDateString(new Date()) && !done;
+
+  useEffect(() => {
+    swipeRef.current?.reset();
+  }, [item.id]);
+
+  const toggleDone = () => {
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    void repo.updateItem(item.id, { status: done ? 'open' : 'done' });
+  };
+
+  const moveToTrash = () => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    void repo.deleteItem(item.id);
+  };
+
+  return (
+    <ReanimatedSwipeable
+      ref={swipeRef}
+      friction={1.8}
+      leftThreshold={64}
+      rightThreshold={64}
+      overshootLeft={false}
+      overshootRight={false}
+      renderLeftActions={() => <SwipeActionLeft okColor={p.ok} onTally={p.onTally} done={done} />}
+      renderRightActions={() => <SwipeActionRight tallyColor={p.tally} onTally={p.onTally} />}
+      onSwipeableOpen={(direction) => {
+        swipeRef.current?.close();
+        if (direction === SwipeDirection.RIGHT) {
+          toggleDone();
+        } else if (direction === SwipeDirection.LEFT) {
+          moveToTrash();
+        }
+      }}
+    >
+      <Pressable
+        onPress={() => router.push({ pathname: '/item/[id]', params: { id: item.id } })}
+        accessibilityRole="button"
+        accessibilityLabel={`${TYPE_META[item.type].label}: ${item.text}`}
+        style={({ pressed }) => [
+          styles.itemRow,
+          { backgroundColor: pressed ? p.panelHi : p.bg, borderBottomColor: p.line },
+        ]}
+      >
+        <View style={[styles.typeStripe, { backgroundColor: done ? p.faint : accent }]} />
+
+        {showTime ? (
+          <Text style={[styles.rowTime, { color: p.faint }]}>{formatTime(item.last_seen_at)}</Text>
+        ) : null}
+
+        <Pressable
+          onPress={toggleDone}
+          hitSlop={10}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: done }}
+          accessibilityLabel={done ? 'Mark open' : 'Mark done'}
+          style={styles.glyphBtn}
+        >
+          <Ionicons
+            name={done ? 'checkmark-circle' : (TYPE_META[item.type].icon as keyof typeof Ionicons.glyphMap)}
+            size={18}
+            color={done ? p.ok : accent}
+          />
+        </Pressable>
+
+        <View style={styles.itemBody}>
+          <Text
+            style={[
+              styles.itemText,
+              { color: done ? p.faint : p.ink, textDecorationLine: done ? 'line-through' : 'none' },
+            ]}
+            numberOfLines={compact ? 2 : 4}
+          >
+            {item.text}
+          </Text>
+          {!compact && (item.person || item.due_date) ? (
+            <View style={styles.itemMeta}>
+              {item.person ? (
+                <Text style={[styles.metaMono, { color: p.muted }]}>@{item.person}</Text>
+              ) : null}
+              {item.due_date ? (
+                <Text style={[styles.metaMono, { color: overdue ? p.danger : p.muted }]}>
+                  {describeDueDate(item.due_date, new Date()).toUpperCase()}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
+
+        {item.count > 1 ? (
+          <View style={[styles.countBadge, { borderColor: p.lineStrong, backgroundColor: p.panel }]}>
+            <Text style={[styles.countText, { color: p.ink }]}>×{item.count}</Text>
+          </View>
+        ) : null}
+      </Pressable>
+    </ReanimatedSwipeable>
+  );
+});
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, marginBottom: 8 },
-  text: { fontSize: 15, lineHeight: 21 },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
-  metaText: { fontSize: 12 },
-  badge: { borderRadius: 10, paddingHorizontal: 7, paddingVertical: 2, marginLeft: 8 },
-  badgeText: { color: '#fff', fontSize: 12, fontWeight: '700' },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 14, borderWidth: 1 },
-  pillText: { fontSize: 12, fontWeight: '600' },
-  chip: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, borderWidth: 1, marginRight: 8 },
+  stripeWrap: {
+    alignItems: 'flex-start',
+  },
+  label: {
+    fontFamily: FONTS.monoBold,
+    fontSize: 11,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+  },
+  panel: {
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    padding: SPACE[4],
+  },
+  genericRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: SPACE[3],
+  },
+  btn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderRadius: RADIUS.md,
+  },
+  btnMd: {
+    paddingHorizontal: SPACE[4],
+    paddingVertical: 11,
+  },
+  btnSm: {
+    paddingHorizontal: SPACE[3],
+    paddingVertical: 7,
+  },
+  btnText: {
+    fontFamily: FONTS.monoBold,
+    fontSize: 12,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+  },
+  btnTextSm: {
+    fontSize: 11,
+  },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: SPACE[3],
+    paddingVertical: 7,
+    borderRadius: RADIUS.pill,
+    borderWidth: 1,
+    marginRight: SPACE[2],
+  },
+  chipDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  chipText: {
+    fontFamily: FONTS.monoBold,
+    fontSize: 11,
+    letterSpacing: 0.6,
+  },
+  sectionHeader: {
+    paddingHorizontal: SPACE[4],
+    paddingVertical: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  sectionLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  sectionTitle: {
+    fontFamily: FONTS.monoBold,
+    fontSize: 11,
+    letterSpacing: 1.2,
+  },
+  emptyWrap: {
+    paddingHorizontal: SPACE[6],
+    paddingVertical: SPACE[8],
+    alignItems: 'center',
+    gap: 6,
+  },
+  emptyText: {
+    fontFamily: FONTS.regular,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+  },
+  emptySub: {
+    fontFamily: FONTS.mono,
+    fontSize: 11,
+    textAlign: 'center',
+  },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADIUS.pill,
+    borderWidth: 1,
+  },
+  pillDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  pillText: {
+    fontFamily: FONTS.monoBold,
+    fontSize: 10,
+    letterSpacing: 0.8,
+  },
+  bannerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 10,
+    paddingHorizontal: SPACE[4],
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  bannerText: {
+    flex: 1,
+    fontFamily: FONTS.monoBold,
+    fontSize: 11,
+    letterSpacing: 0.6,
+  },
+  itemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 13,
+    paddingRight: SPACE[4],
+    paddingLeft: SPACE[3],
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 10,
+  },
+  typeStripe: {
+    width: 3,
+    alignSelf: 'stretch',
+    borderRadius: 2,
+  },
+  rowTime: {
+    fontFamily: FONTS.mono,
+    fontSize: 11,
+    width: 38,
+  },
+  glyphBtn: {
+    paddingVertical: 2,
+  },
+  itemBody: {
+    flex: 1,
+  },
+  itemText: {
+    fontFamily: FONTS.regular,
+    fontSize: 15,
+    lineHeight: 21,
+  },
+  itemMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 4,
+  },
+  metaMono: {
+    fontFamily: FONTS.mono,
+    fontSize: 11,
+  },
+  countBadge: {
+    borderWidth: 1,
+    borderRadius: RADIUS.sm,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  countText: {
+    fontFamily: FONTS.monoBold,
+    fontSize: 11,
+  },
+  swipeLeft: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: SPACE[5],
+    gap: 6,
+  },
+  swipeRight: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    paddingRight: SPACE[5],
+    gap: 6,
+  },
+  swipeLabel: {
+    fontFamily: FONTS.monoBold,
+    fontSize: 11,
+    letterSpacing: 1.1,
+  },
 });
