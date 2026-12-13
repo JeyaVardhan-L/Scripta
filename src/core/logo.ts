@@ -11,7 +11,7 @@ export interface LogoOptions {
   mono?: string;
   /** colour of the dot, default ink */
   ink?: string;
-  /** colour of the peel's underside, default the signal yellow */
+  /** colour of the peel's underside, default the signal red */
   accent?: string;
 }
 
@@ -23,8 +23,8 @@ const at = (deg: number) => {
 };
 
 export function logoShapes(o: LogoOptions = {}): LogoShape[] {
-  const ink = o.mono ?? o.ink ?? '#141413';
-  const accent = o.accent ?? '#ffc500';
+  const ink = o.mono ?? o.ink ?? '#161616';
+  const accent = o.accent ?? '#d4361e';
   const [x1, y1] = at(-90); // top
   const [x2, y2] = at(0); // right
   // the dot with its top-right cap lifted off, closed along the fold line

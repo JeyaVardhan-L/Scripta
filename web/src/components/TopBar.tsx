@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
+import { APP_NAME } from '@core/brand';
 import type { SyncPhase } from '../data/store';
 import { formatRelativeSync } from '../lib/format';
 import type { ThemeMode } from '../lib/theme';
@@ -17,6 +18,7 @@ interface TopBarProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
   onRequestUnpair: () => void;
+  onOpenGuide: () => void;
   trashCount: number;
   nowMs: number;
 }
@@ -50,6 +52,7 @@ export function TopBar({
   theme,
   onToggleTheme,
   onRequestUnpair,
+  onOpenGuide,
   trashCount,
   nowMs,
 }: TopBarProps) {
@@ -122,10 +125,10 @@ export function TopBar({
             type="button"
             className="ib-brand-btn"
             onClick={() => onSelectTab('today')}
-            aria-label="Idea Bucket home"
+            aria-label={`${APP_NAME} home`}
           >
             <Logo size={24} />
-            <span className="ib-wordmark">Idea Bucket</span>
+            <span className="ib-wordmark">{APP_NAME}</span>
           </button>
 
           <nav className="ib-nav-desktop" aria-label="Primary">
@@ -167,7 +170,7 @@ export function TopBar({
                   style={{ background: 'transparent', cursor: 'pointer' }}
                 >
                   <span className="ib-sync-dot" aria-hidden="true" />
-                  <span>{syncLabel}</span>
+                  <span className="ib-sync-label">{syncLabel}</span>
                 </button>
                 {showErrorPopover && (
                   <div
@@ -200,7 +203,7 @@ export function TopBar({
             ) : (
               <div className={`ib-sync-pill is-${phase}`} title={syncTooltip} aria-label={syncTooltip} role="status">
                 <span className="ib-sync-dot" aria-hidden="true" />
-                <span>{syncLabel}</span>
+                <span className="ib-sync-label">{syncLabel}</span>
               </div>
             )}
 
@@ -228,6 +231,14 @@ export function TopBar({
               </svg>
               <span className="ib-sync-btn-text">Sync now</span>
             </button>
+
+            <button type="button" className="ib-text-link ib-topbar-link" onClick={onOpenGuide}>
+              Guide
+            </button>
+
+            <a href="features.html" className="ib-text-link ib-topbar-link">
+              About
+            </a>
 
             <button
               type="button"

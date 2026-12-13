@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { describeDueDate, localDateString, startOfLocalDay, startOfLocalWeek } from '@core/dates';
 import { ITEM_TYPES, type Item, type ItemType } from '@core/types';
 import type { VaultState } from '@core/vault';
+import { Guide } from '../components/Guide';
 import { ItemRow } from '../components/ItemRow';
 import { liveItems, sourcesFor, toggleDone } from '../data/store';
 import { endOfLocalWeekMs, formatCaptureTime, formatDuration, isOverdue, TYPE_META } from '../lib/format';
@@ -20,6 +21,22 @@ interface FeedViewProps {
   lastSyncAt: number | null;
   nowMs: number;
 }
+
+const VIEW_TITLES: Record<ViewSlice, string> = {
+  today: 'Today',
+  all: 'All notes',
+  week: 'This week',
+  recurring: 'Recurring',
+  person: 'By person',
+};
+
+const FEED_GUIDE_STEPS = [
+  'The lead story at the top highlights your most frequently mentioned open item. Click its headline to open details, or click Mark done to finish it.',
+  'Use the search bar (press / anywhere to focus, Escape to clear), view tabs (All, Today, This week, Recurring, By person), status buttons (Open, Done, All), and type chips to narrow the list.',
+  'Click an item’s checkbox to mark it done or reopen it, or click the text to edit the note, person, due date, and type, see what you said, or move it to Trash.',
+  'Latest captures on the right shows recent voice recordings and what each one became; click Show what was said to read the full transcript.',
+  'Changes save locally right away and sync back to your phone automatically (or click Sync now in the top bar).',
+] as const;
 
 const VIEW_CHIPS: { id: ViewSlice; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -245,6 +262,11 @@ export function FeedView({
 
   return (
     <div className="ib-page-container">
+      <header className="ib-feed-header">
+        <h1 className="ib-page-title">{VIEW_TITLES[viewSlice]}</h1>
+        <Guide view="feed" title="How this works" steps={FEED_GUIDE_STEPS} />
+      </header>
+
       <div className="ib-front-grid">
         <div className="ib-feature-col">
           {showLead && leadItem && (
@@ -256,7 +278,7 @@ export function FeedView({
               style={{ '--lead-accent': `var(${TYPE_META[leadItem.type].cssVar})` } as React.CSSProperties}
             >
               <button type="button" className="ib-lead-headline-btn" onClick={() => onSelectItem(leadItem.id)}>
-                <h1 className="ib-lead-headline">{leadItem.text}</h1>
+                <h2 className="ib-lead-headline">{leadItem.text}</h2>
               </button>
 
               <div className="ib-lead-meta">

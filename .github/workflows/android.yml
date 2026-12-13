@@ -126,5 +126,5 @@ jobs:
           printf '\n\nBuilt from %s.\n' "${GITHUB_SHA::7}" >> notes.md
           gh release create "$TAG" "idea-bucket-${{ steps.ver.outputs.name }}.apk" $PRE \
             --target "$GITHUB_SHA" \
-            --title "Idea Bucket ${{ steps.ver.outputs.name }}" \
+            --title "Scripta ${{ steps.ver.outputs.name }}" \
             --notes-file notes.md

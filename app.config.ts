@@ -6,7 +6,7 @@ const versionName = process.env.IB_VERSION_NAME ?? '0.1.0';
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: 'Idea Bucket',
+  name: 'Scripta',
   slug: 'idea-bucket',
   scheme: 'ideabucket',
   version: versionName,
@@ -18,7 +18,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     package: 'com.jeyavardhan.ideabucket',
     versionCode,
     adaptiveIcon: {
-      backgroundColor: '#fdfcf3',
+      backgroundColor: '#ececea',
       foregroundImage: './assets/android-icon-foreground.png',
       backgroundImage: './assets/android-icon-background.png',
       monochromeImage: './assets/android-icon-monochrome.png',
@@ -28,15 +28,17 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     blockedPermissions: ['android.permission.READ_EXTERNAL_STORAGE', 'android.permission.WRITE_EXTERNAL_STORAGE', 'android.permission.SYSTEM_ALERT_WINDOW'],
   },
   web: { favicon: './assets/favicon.png' },
+  // repository of this build: the in-app updater and the website address follow it
+  extra: { ...config.extra, repo: process.env.GITHUB_REPOSITORY ?? 'JeyaVardhan-L/idea_bucket' },
   plugins: [
     'expo-router',
-    ['expo-audio', { microphonePermission: 'Idea Bucket records your spoken thoughts.', enableBackgroundRecording: false }],
+    ['expo-audio', { microphonePermission: 'Scripta records your spoken thoughts.', enableBackgroundRecording: false }],
     'expo-sqlite',
     'expo-secure-store',
     'expo-sharing',
-    ['expo-splash-screen', { backgroundColor: '#fdfcf3', image: './assets/splash-icon.png', imageWidth: 120 }],
+    ['expo-splash-screen', { backgroundColor: '#ececea', image: './assets/splash-icon.png', imageWidth: 120 }],
     'expo-background-task',
-    ['expo-notifications', { color: '#7C8CF8' }],
+    ['expo-notifications', { color: '#d4361e' }],
     'expo-document-picker',
     [
       'react-native-android-widget',

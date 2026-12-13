@@ -7,7 +7,14 @@ import {
   useUpdate,
 } from '../../services/updater';
 import { Button } from '../../ui/components';
+import { Guide } from '../../ui/Guide';
 import { FONTS, RADIUS, SPACE, usePalette } from '../../ui/theme';
+
+const UPDATES_GUIDE_STEPS = [
+  'Tap "Check for updates" to see if a newer release is published on GitHub.',
+  'When an update appears, tap "Download & install" to fetch the APK inside the app.',
+  'Android asks once to allow installs from this app; your existing notes and settings stay on the phone.',
+] as const;
 
 export default function UpdatesSettingsScreen() {
   const p = usePalette();
@@ -24,6 +31,7 @@ export default function UpdatesSettingsScreen() {
       showsVerticalScrollIndicator={false}
       decelerationRate="normal"
     >
+      <Guide id="updates" steps={UPDATES_GUIDE_STEPS} style={styles.guide} />
       <View style={styles.panelRowBetween}>
         <View style={{ flex: 1 }}>
           <Text style={[styles.smallText, { color: p.ink }]}>
@@ -65,7 +73,7 @@ export default function UpdatesSettingsScreen() {
             </View>
           ) : null}
           <Text style={[styles.hintText, { color: p.muted, marginTop: SPACE[3], marginBottom: 0 }]}>
-            Android will ask once to allow installs from Idea Bucket. Your notes stay on the phone.
+            Android will ask once to allow installs from Scripta. Your notes stay on the phone.
           </Text>
           <View style={styles.btnRow}>
             <Button
@@ -90,6 +98,9 @@ export default function UpdatesSettingsScreen() {
 }
 
 const styles = StyleSheet.create({
+  guide: {
+    marginBottom: SPACE[4],
+  },
   panelRowBetween: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -12,7 +12,15 @@ import {
   readResortFromFile,
 } from '../../services/resortService';
 import { Button, TypeIcon } from '../../ui/components';
+import { Guide } from '../../ui/Guide';
 import { FONTS, RADIUS, SPACE, TYPE_META, usePalette } from '../../ui/theme';
+
+const RESORT_GUIDE_STEPS = [
+  'Use this when sorting went wrong, duplicates built up, or you want a bigger model to clean up wording and link related thoughts.',
+  'Tap "Export for AI" (or "Copy for AI") to export your transcripts, current items, and instructions.',
+  'Give that file or copied JSON to a capable chat AI (Claude, ChatGPT, or Gemini) and ask it to follow the instructions inside.',
+  'Come back and tap "Import from file" or "Paste answer" to preview the changes. Nothing changes until you tap "Apply", and replaced items move to Trash so you can restore them.',
+] as const;
 
 export default function ResortSettingsScreen() {
   const p = usePalette();
@@ -51,6 +59,7 @@ export default function ResortSettingsScreen() {
       showsVerticalScrollIndicator={false}
       decelerationRate="normal"
     >
+      <Guide id="resort" steps={RESORT_GUIDE_STEPS} style={styles.guide} />
       <Text style={[styles.hintText, { color: p.muted }]}>
         If sorting looks wrong, let a bigger AI redo it: export, paste the file into ChatGPT/Claude/Gemini, then import
         its answer. Old items go to the trash.
@@ -188,6 +197,9 @@ export default function ResortSettingsScreen() {
 }
 
 const styles = StyleSheet.create({
+  guide: {
+    marginBottom: SPACE[4],
+  },
   smallText: {
     fontFamily: FONTS.regular,
     fontSize: 13,

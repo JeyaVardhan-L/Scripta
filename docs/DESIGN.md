@@ -1,35 +1,35 @@
-# Design: Paper
+# Design: Linen
 
-A broadsheet on cream paper. Every column earns its place, and the only colour on the page is the one that matters: the signal yellow that means "recording" or "do this".
+Scripta: spoken words fly away, written ones stay. The page is woven cloth, grey-white linen by day and black cloth by night, with ink text and hairline rules. The only colour is the red that means "recording" or "do this".
 
-Inspired by a style reference for a print magazine's website (cream canvas, serif editorial type, hairline rules, a single yellow accent). We borrow the qualities, not the brand.
+The website's editorial layout borrows the qualities of a print magazine's site (serif type, hairlines, one accent), not its brand.
 
 ## Principles
 
-1. **One colour, one job.** Signal yellow `#ffc500` is a fill, always with ink text. It marks the record button while recording, the one primary action on a screen, and the current selection. Never yellow text on paper.
-2. **The serif carries the voice.** Source Serif 4 for everything editorial: titles, item text, transcripts. Hanken Grotesk for chrome only: tabs, buttons, labels, settings. JetBrains Mono only for times, dates, durations and counts.
-3. **Cream, not white.** The page is `#fdfcf3`. White `#ffffff` is a raised input or card; `#fdfbe4` is the one featured block per screen.
-4. **Hairlines, never shadows.** Depth comes from surface steps and 1px rules (`#e3e1d6`). No drop shadows, no glows, no gradients.
-5. **Square and quiet.** Buttons, chips, tags and inputs have 0 to 2px corners; cards at most 8px. Round only for round things: the record dot, status dots.
-6. **Calm motion.** Rows fade in and slide when the list changes; presses scale to 0.98. Nothing loops except the live recording indicator. Reduced motion turns it all off.
+1. **One colour, one job.** Red (`#d4361e` linen, `#ff4b4b` night) marks the record button while recording, the one primary action on a screen, and the current selection. It is a fill with `onTally` text on it.
+2. **The serif carries the voice.** Source Serif 4 for everything editorial: titles, item text, transcripts. Hanken Grotesk for controls: tabs, buttons, labels, settings. JetBrains Mono only for times, dates, durations and counts.
+3. **Cloth, not paper.** A faint woven tile (`assets/texture-*.png`, `web/public/texture-*.png`, from `scripts/make-texture.ts`) lies over every screen and never takes touches. Surfaces step from bg to panel to panelHi; no cream, no pure white.
+4. **Hairlines, never shadows.** No drop shadows, glows or gradients.
+5. **Square and quiet.** 0 to 2px corners on controls, at most 8px on cards. Round only for round things.
+6. **Calm motion.** Rows fade and slide when the list changes; presses scale to 0.98; the live waveform is the only thing that moves on its own. Reduced motion turns it all off. Swipes need a clear 40px sideways drag, and trashing offers Undo.
 
 ## Tokens
 
-| Role | Paper | Night |
+| Role | Linen | Night |
 | --- | --- | --- |
-| bg | `#fdfcf3` | `#141413` |
-| panel | `#ffffff` | `#1c1b19` |
-| panelHi (featured) | `#fdfbe4` | `#25231f` |
-| line | `#e3e1d6` | `rgba(253,252,243,.12)` |
-| lineStrong | `#c9c7bb` | `rgba(253,252,243,.26)` |
-| ink | `#141413` | `#fdfcf3` |
-| muted | `#5f5e58` | `#aaa79d` |
-| faint | `#86847c` | `#7f7c73` |
-| tally (signal yellow) | `#ffc500` | `#ffc500` |
-| onTally | `#141413` | `#141413` |
-| ok / warn / danger | `#2f7a3e` / `#8f5a0c` / `#b42318` | `#7fbf86` / `#e0a43a` / `#ff6b5a` |
+| bg | `#ececea` | `#0e0e0f` |
+| panel | `#f6f6f4` | `#171718` |
+| panelHi (featured) | `#e3e3e0` | `#202022` |
+| line | `#d5d5d1` | `rgba(255,255,255,.10)` |
+| lineStrong | `#b8b8b3` | `rgba(255,255,255,.22)` |
+| ink | `#161616` | `#efefed` |
+| muted | `#58585a` | `#a3a3a0` |
+| faint | `#848482` | `#77777a` |
+| tally (red) | `#d4361e` | `#ff4b4b` |
+| onTally | `#ffffff` | `#0e0e0f` |
+| ok / warn / danger | `#2f7a3e` / `#8f5a0c` / `#a3200f` | `#7fbf86` / `#e0a43a` / `#ff7a6b` |
 
-Source of truth: `src/core/design.ts` (app) and `web/src/styles.css` (website).
+Source of truth: `src/core/design.ts` (app) and `web/src/styles.css` (website). Name and slogan: `src/core/brand.ts`.
 
 ## Type scale
 
@@ -37,11 +37,12 @@ Caption 13 · body 16 · subheading 18 · heading 24 · title 28 to 34 (serif 40
 
 ## The mark
 
-A record dot whose top-right edge peels back like paper: the spoken moment turning into a note. Ink dot, yellow underside. It does not depend on the app's name. Source: `src/core/logo.ts`; icons regenerate with `npx tsx scripts/make-icons.ts`.
+A record dot whose top-right edge peels back like paper: the spoken moment turning into a note. The dot is the theme's ink (dark on linen, light on night) and the underside is red. It does not depend on the app's name. Source: `src/core/logo.ts`; icons regenerate with `npx tsx scripts/make-icons.ts`.
 
 ## Don't
 
 - No tracked uppercase labels or eyebrows.
+- No cream, no yellow.
 - No colour per item type: icons and labels tell types apart.
 - No second accent colour.
 - No shadows, no pills on non-round things, no emoji.

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Lenis from 'lenis';
 import { MotionConfig } from 'motion/react';
 import { ConfirmDialog } from './components/ConfirmDialog';
+import { openGuide, type GuideView } from './components/Guide';
 import { ItemDrawer } from './components/ItemDrawer';
 import { SkeletonList } from './components/SkeletonList';
 import { TopBar, type NavTab } from './components/TopBar';
@@ -62,6 +63,8 @@ export default function App() {
     setActiveTab(slice === 'today' ? 'today' : 'all');
   };
 
+  const currentGuideView: GuideView = activeTab === 'today' || activeTab === 'all' ? 'feed' : activeTab;
+
   if (!config) {
     return (
       <MotionConfig reducedMotion="user">
@@ -83,6 +86,7 @@ export default function App() {
           theme={theme}
           onToggleTheme={toggleTheme}
           onRequestUnpair={() => setUnpairOpen(true)}
+          onOpenGuide={() => openGuide(currentGuideView)}
           trashCount={trashCount}
           nowMs={nowMs}
         />

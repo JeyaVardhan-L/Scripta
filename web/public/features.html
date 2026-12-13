@@ -3,33 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Idea Bucket: talk to your phone, get a sorted list</title>
-<meta name="description" content="Record a thought on your phone. It is transcribed on the device and sorted into tasks, calls, ideas and things to remember, then synced, encrypted, to your computer.">
-<meta name="theme-color" content="#fdfcf3">
+<title>Scripta: spoken words fly away, written ones stay</title>
+<meta name="description" content="Speak a thought and Scripta writes it down: transcribed on your phone, sorted into tasks, calls, ideas and things to remember, and kept in sync with your computer, encrypted.">
+<meta name="theme-color" content="#ececea">
 <link rel="icon" href="favicon-2.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
-/* Hallmark · shape: feature stack · scope: page · theme: custom (Paper: cream paper, ink, hairlines, one signal yellow, Source Serif 4 + Hanken Grotesk) · signature: the record dot peeling into a note */
-/* Hallmark · critique: one yellow, used only on the download button and the mark; every claim is something the app does today */
+/* Hallmark · shape: feature stack · scope: page · theme: custom (Linen: woven grey-white cloth, black cloth at night, ink, hairlines, one red, Source Serif 4 + Hanken Grotesk) · signature: the record dot peeling into a note */
 :root {
-  --bg: #fdfcf3;
-  --panel: #ffffff;
-  --panel-hi: #fdfbe4;
-  --line: #e3e1d6;
-  --line-strong: #c9c7bb;
-  --ink: #141413;
-  --muted: #5f5e58;
-  --faint: #86847c;
-  --signal: #ffc500;
-  --on-signal: #141413;
-  --signal-hover: #ffd23a;
+  --bg: #ececea;
+  --panel: #f6f6f4;
+  --panel-hi: #e3e3e0;
+  --line: #d5d5d1;
+  --line-strong: #b8b8b3;
+  --ink: #161616;
+  --muted: #58585a;
+  --faint: #848482;
+  --tally: #d4361e;
+  --on-tally: #ffffff;
+  --tally-hover: color-mix(in srgb, #d4361e 88%, #ececea);
   --serif: "Source Serif 4", ui-serif, Georgia, serif;
   --sans: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
   --measure: 1200px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e0e0f;
+    --panel: #171718;
+    --panel-hi: #202022;
+    --line: rgba(255,255,255,.10);
+    --line-strong: rgba(255,255,255,.22);
+    --ink: #efefed;
+    --muted: #a3a3a0;
+    --faint: #77777a;
+    --tally: #ff4b4b;
+    --on-tally: #0e0e0f;
+    --tally-hover: color-mix(in srgb, #ff4b4b 88%, #0e0e0f);
+    color-scheme: dark;
+  }
+  body::after {
+    background-image: url(texture-dark.png);
+  }
 }
 *, *::before, *::after { box-sizing: border-box; }
 html, body { overflow-x: clip; }
@@ -41,6 +60,14 @@ body {
   font: 18px/1.5 var(--serif);
   -webkit-font-smoothing: antialiased;
   font-synthesis: none;
+}
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image: url(texture-light.png);
+  background-size: 256px;
 }
 a { color: inherit; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
@@ -56,9 +83,9 @@ a { color: inherit; }
 .nav nav a:hover { color: var(--ink); }
 
 /* buttons */
-.btn { display: inline-flex; align-items: center; height: 48px; padding: 0 20px; font: 500 16px/1 var(--sans); text-decoration: none; border: 1px solid var(--ink); border-radius: 2px; white-space: nowrap; transition: background-color .15s var(--ease), color .15s var(--ease); }
-.btn-primary { background: var(--signal); color: var(--on-signal); border-color: var(--signal); }
-.btn-primary:hover { background: var(--signal-hover); }
+.btn { display: inline-flex; align-items: center; height: 48px; padding: 0 20px; font: 500 16px/1 var(--sans); text-decoration: none; border: 1px solid var(--ink); border-radius: 0; white-space: nowrap; transition: background-color .15s var(--ease), color .15s var(--ease); }
+.btn-primary { background: var(--tally); color: var(--on-tally); border-color: var(--tally); }
+.btn-primary:hover { background: var(--tally-hover); border-color: var(--tally-hover); }
 .btn:active { transform: translateY(1px); }
 .btn-secondary { background: transparent; color: var(--ink); }
 .btn-secondary:hover { background: var(--panel-hi); }
@@ -67,7 +94,7 @@ a { color: inherit; }
 .hero { border-bottom: 1px solid var(--line); }
 .hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; min-height: calc(100svh - 64px); max-height: 820px; padding-top: 48px; padding-bottom: 48px; }
 h1 { font: 400 clamp(44px, 6vw, 76px)/1.02 var(--serif); letter-spacing: -1.6px; margin: 0 0 24px; text-wrap: balance; overflow-wrap: break-word; min-width: 0; }
-.lede { font-size: 21px; line-height: 1.45; color: var(--muted); max-width: 30ch; margin: 0 0 32px; }
+.lede { font-size: 21px; line-height: 1.45; color: var(--muted); max-width: 34ch; margin: 0 0 32px; }
 .actions { display: flex; gap: 12px; flex-wrap: wrap; }
 .figure { --hairline-plate: var(--bg); --hairline-hi: var(--ink); --hairline-edge: var(--muted); --hairline-mid: var(--faint); --hairline-lo: var(--line-strong); --hairline-stroke: 1; width: 100%; max-width: 560px; justify-self: end; aspect-ratio: 5 / 4; }
 
@@ -86,7 +113,7 @@ h2 { font: 400 clamp(32px, 3.6vw, 44px)/1.1 var(--serif); letter-spacing: -0.8px
 .step h3 { font: 500 22px/1.25 var(--serif); margin: 12px 0 8px; }
 .step p { margin: 0; color: var(--muted); font-size: 17px; }
 
-.example { margin-top: 48px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); background: var(--panel-hi); border: 1px solid var(--line); border-radius: 8px; }
+.example { margin-top: 48px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); background: var(--panel); border: 1px solid var(--line); border-radius: 0; }
 .example > div { padding: 32px; }
 .example > div + div { border-left: 1px solid var(--line); }
 .quote { font: 400 italic 22px/1.4 var(--serif); margin: 12px 0 0; }
@@ -141,9 +168,9 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 24px; justify-content: space
 
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="#top" aria-label="Idea Bucket, back to top">
-      <svg viewBox="172 172 680 680" aria-hidden="true"><path d="M 832 512 A 320 320 0 1 1 512 192 Z" fill="#141413"/><path d="M 512 192 A 320 320 0 0 0 832 512 Z" fill="#ffc500"/></svg>
-      Idea Bucket
+    <a class="brand" href="#top" aria-label="Scripta, back to top">
+      <svg viewBox="172 172 680 680" aria-hidden="true"><path d="M 832 512 A 320 320 0 1 1 512 192 Z" fill="var(--ink)"/><path d="M 512 192 A 320 320 0 0 0 832 512 Z" fill="var(--tally)"/></svg>
+      Scripta
     </a>
     <nav aria-label="Sections">
       <a href="#how">How it works</a>
@@ -158,8 +185,8 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 24px; justify-content: space
   <div class="hero">
     <div class="wrap">
       <div>
-        <h1>Talk. Get a sorted list.</h1>
-        <p class="lede">Say what is on your mind. It is transcribed on your phone and filed as tasks, calls, ideas and things to remember.</p>
+        <h1>Spoken words fly away, written ones stay.</h1>
+        <p class="lede">Speak a thought and Scripta writes it down: transcribed on your phone, sorted into tasks, calls, ideas and things to remember, and kept in sync with your computer, encrypted.</p>
         <div class="actions">
           <a class="btn btn-primary" href="https://github.com/JeyaVardhan-L/idea_bucket/releases/latest">Download for Android</a>
           <a class="btn btn-secondary" href="./">Open the web app</a>
@@ -249,7 +276,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 24px; justify-content: space
         <li><strong>Trash with restore</strong><span>Nothing disappears by accident. Empty the trash when storage gets full.</span></li>
         <li><strong>Backup to a file</strong><span>Export everything as JSON and import it on a new phone.</span></li>
         <li><strong>Updates from inside the app</strong><span>New versions download and install from Settings. No hunting for files.</span></li>
-        <li><strong>Paper or night</strong><span>A cream paper look by default, a dark one for late hours.</span></li>
+        <li><strong>Linen or night</strong><span>Grey-white woven cloth by day, black cloth for late hours.</span></li>
       </ul>
     </div>
   </section>
@@ -274,7 +301,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 24px; justify-content: space
 
 <footer>
   <div class="wrap">
-    <span>Open source on <a href="https://github.com/JeyaVardhan-L/idea_bucket">GitHub</a>. Android only for now.</span>
+    <span>Scripta. Open source on <a href="https://github.com/JeyaVardhan-L/idea_bucket">GitHub</a>. Android only for now.</span>
     <span>Line figure by <a href="https://github.com/lucasmarkes/hairline">Hairline</a>.</span>
   </div>
 </footer>

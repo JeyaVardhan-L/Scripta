@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { Guide } from '../components/Guide';
 import { emptyTrash, restoreItem, trashedItems } from '../data/store';
 import type { VaultState } from '@core/vault';
 import { formatRelativePast, TYPE_META } from '../lib/format';
@@ -9,6 +10,12 @@ interface TrashViewProps {
   state: VaultState;
   nowMs: number;
 }
+
+const TRASH_GUIDE_STEPS = [
+  'Items you swipe away on your phone or move to trash on the web wait here instead of disappearing immediately.',
+  'Click Restore on any row to put it back into your feed on every paired device.',
+  'Click Empty trash to permanently remove all items here across every paired device.',
+] as const;
 
 export function TrashView({ state, nowMs }: TrashViewProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -27,15 +34,13 @@ export function TrashView({ state, nowMs }: TrashViewProps) {
         </div>
 
         {items.length > 0 && (
-          <button
-            type="button"
-            className="ib-btn ib-btn-tally"
-            onClick={() => setConfirmOpen(true)}
-          >
+          <button type="button" className="ib-btn ib-btn-tally" onClick={() => setConfirmOpen(true)}>
             Empty trash ({items.length})
           </button>
         )}
       </header>
+
+      <Guide view="trash" title="How this works" steps={TRASH_GUIDE_STEPS} className="ib-guide-spaced" />
 
       {items.length === 0 ? (
         <div className="ib-empty-state">
@@ -73,11 +78,7 @@ export function TrashView({ state, nowMs }: TrashViewProps) {
                       )}
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    className="ib-btn ib-btn-ghost ib-btn-xs"
-                    onClick={() => restoreItem(item.id)}
-                  >
+                  <button type="button" className="ib-btn ib-btn-ghost ib-btn-xs" onClick={() => restoreItem(item.id)}>
                     Restore
                   </button>
                 </motion.div>

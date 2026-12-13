@@ -3,7 +3,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ensureNotificationPermission, rescheduleDigest } from '../../services/digest';
 import { updateSettings, useSettings } from '../../services/settingsService';
 import { Label } from '../../ui/components';
+import { Guide } from '../../ui/Guide';
 import { FONTS, RADIUS, SPACE, usePalette } from '../../ui/theme';
+
+const DIGEST_GUIDE_STEPS = [
+  'Turn on the switch to receive a daily notification with today’s counts and your top recurring open thought.',
+  'Android asks for notification permission if it is not enabled yet.',
+  'Use the − and + buttons under "Time (24h)" to choose when the digest arrives (minutes step by 15).',
+] as const;
 
 export default function DigestSettingsScreen() {
   const p = usePalette();
@@ -40,6 +47,7 @@ export default function DigestSettingsScreen() {
       showsVerticalScrollIndicator={false}
       decelerationRate="normal"
     >
+      <Guide id="digest" steps={DIGEST_GUIDE_STEPS} style={styles.guide} />
       <View style={styles.panelRowBetween}>
         <Text style={[styles.smallText, { color: p.muted, flex: 1, paddingRight: SPACE[3] }]}>
           Daily summary notification with today’s counts and the top recurring thought.
@@ -51,7 +59,7 @@ export default function DigestSettingsScreen() {
             if (v && !(await ensureNotificationPermission())) {
               Alert.alert(
                 'Notifications are off',
-                'Allow notifications for Idea Bucket in Android settings to get the digest.',
+                'Allow notifications for Scripta in Android settings to get the digest.',
               );
               return;
             }
@@ -110,6 +118,9 @@ export default function DigestSettingsScreen() {
 }
 
 const styles = StyleSheet.create({
+  guide: {
+    marginBottom: SPACE[4],
+  },
   panelRowBetween: {
     flexDirection: 'row',
     alignItems: 'center',

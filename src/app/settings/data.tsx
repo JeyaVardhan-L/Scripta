@@ -6,8 +6,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { exportBackup, importBackupFromPicker } from '../../services/backupService';
 import { deleteTranscribedAudio, formatBytes as formatStorageBytes, storageUsage } from '../../services/resortService';
 import { Button, Label, Row } from '../../ui/components';
+import { Guide } from '../../ui/Guide';
 import { useQuery } from '../../ui/hooks';
 import { FONTS, SPACE, usePalette } from '../../ui/theme';
+
+const DATA_GUIDE_STEPS = [
+  'Storage shows the space used by saved audio recordings, the local database of transcripts and items, and how many items are in Trash.',
+  'Tap "Delete transcribed audio" to free space by removing audio files that already have transcripts; transcripts and items stay intact.',
+  'Under Backup, tap "Export" to save items, transcripts, and settings to a JSON file (never audio or your API key), or "Import" to merge an earlier export.',
+] as const;
 
 export default function DataSettingsScreen() {
   const p = usePalette();
@@ -34,6 +41,7 @@ export default function DataSettingsScreen() {
       showsVerticalScrollIndicator={false}
       decelerationRate="normal"
     >
+      <Guide id="data" steps={DATA_GUIDE_STEPS} style={styles.guide} />
       <View style={styles.section}>
         <Label style={styles.sectionTitle}>Storage</Label>
         <Row>
@@ -126,6 +134,9 @@ export default function DataSettingsScreen() {
 }
 
 const styles = StyleSheet.create({
+  guide: {
+    marginBottom: SPACE[4],
+  },
   section: {
     paddingBottom: SPACE[5],
   },
