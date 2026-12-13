@@ -44,7 +44,7 @@ export default function GraphScreen() {
     );
     const connectedPeople = new Set<string>();
     for (const e of fullGraph.edges) {
-      if (e.kind === 'person') {
+      if (e.kind === 'person' || e.kind === 'together') {
         if (allowedItems.has(e.source)) connectedPeople.add(e.target);
         if (allowedItems.has(e.target)) connectedPeople.add(e.source);
       }

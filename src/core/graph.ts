@@ -1,3 +1,4 @@
+import { formatDateTime } from './dates';
 import { linkPair } from './merge';
 import { tokens } from './relevance';
 import type { ItemType } from './types';
@@ -9,11 +10,11 @@ import type { VaultState } from './vault';
  *
  * Edges:
  * - related:  the AI (or a re-sort) linked two items
- * - together: two items were said in the same recording
+ * - together: item ↔ recording hub (a small node per recording that produced 2+ items)
  * - person:   item ↔ person node
  * - similar:  word overlap between item texts (Jaccard, top matches per item)
  */
-export type NodeKind = 'item' | 'person';
+export type NodeKind = 'item' | 'person' | 'capture';
 export type EdgeKind = 'related' | 'together' | 'person' | 'similar';
 
 export interface GraphNode {
@@ -22,7 +23,7 @@ export interface GraphNode {
   label: string;
   type: ItemType | null;
   done: boolean;
-  /** visual weight: recurrence count for items, number of items for people */
+  /** visual weight: recurrence count for items, number of items for people and recordings */
   weight: number;
   degree: number;
 }
@@ -66,11 +67,18 @@ export function buildGraph(state: VaultState, opts: GraphOptions = {}): Graph {
 
   for (const l of state.links) if (ids.has(l.item_id_a) && ids.has(l.item_id_b)) add(l.item_id_a, l.item_id_b, 'related', 1);
 
-  const byCapture = new Map<string, string[]>();
-  for (const s of state.sources) if (ids.has(s.item_id)) byCapture.set(s.capture_id, [...(byCapture.get(s.capture_id) ?? []), s.item_id]);
-  for (const group of byCapture.values()) {
-    const g = [...new Set(group)];
-    for (let a = 0; a < g.length; a++) for (let b = a + 1; b < g.length; b++) add(g[a]!, g[b]!, 'together', 0.6);
+  // One hub per recording instead of a clique: 7 items from one recording = 7 edges, not 21.
+  const byCapture = new Map<string, Set<string>>();
+  for (const s of state.sources) if (ids.has(s.item_id)) byCapture.set(s.capture_id, (byCapture.get(s.capture_id) ?? new Set()).add(s.item_id));
+  const capById = new Map(state.captures.map((c) => [c.id, c]));
+  for (const [cid, group] of byCapture) {
+    if (group.size < 2) continue;
+    const hub = `capture:${cid}`;
+    const c = capById.get(cid);
+    const when = c ? formatDateTime(c.created_at) : '';
+    const words = (c?.transcript ?? '').split(/\s+/).slice(0, 8).join(' ');
+    nodes.set(hub, { id: hub, kind: 'capture', label: `${when} · ${words}…`, type: null, done: false, weight: group.size, degree: 0 });
+    for (const itemId of group) add(itemId, hub, 'together', 0.7);
   }
 
   if (includePeople) {

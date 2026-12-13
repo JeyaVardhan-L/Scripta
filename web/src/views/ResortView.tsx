@@ -1,0 +1,244 @@
+import { useRef, useState, type ChangeEvent } from 'react';
+import type { ResortPlan } from '@core/resort';
+import { describeDueDate } from '@core/dates';
+import { StripeAccent } from '../components/Logo';
+import { applyResort, copyForAi, downloadForAi, previewResort } from '../data/store';
+import { TYPE_META } from '../lib/format';
+
+export function ResortView() {
+  const [answerText, setAnswerText] = useState('');
+  const [plan, setPlan] = useState<ResortPlan | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [appliedMessage, setAppliedMessage] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const runPreview = (raw: string) => {
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      setError('Paste the JSON answer from your AI or import a .json/.txt file first.');
+      setPlan(null);
+      return;
+    }
+    try {
+      const next = previewResort(trimmed);
+      setPlan(next);
+      setError(null);
+      setAppliedMessage(null);
+    } catch (e) {
+      setPlan(null);
+      setError((e as Error).message);
+    }
+  };
+
+  const handleCopy = async () => {
+    try {
+      await copyForAi();
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2200);
+    } catch {
+      setError('Could not copy to clipboard. Use "Download file for AI" instead.');
+    }
+  };
+
+  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      setAnswerText(text);
+      runPreview(text);
+    } catch {
+      setError('Could not read the selected file.');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const handleApply = () => {
+    if (!plan) return;
+    const addedCount = plan.items.length;
+    const trashedCount = plan.trashIds.length;
+    applyResort(plan);
+    setPlan(null);
+    setAnswerText('');
+    setError(null);
+    setAppliedMessage(
+      `Applied re-sort: ${addedCount} new ${addedCount === 1 ? 'item' : 'items'} added and ${trashedCount} replaced ${trashedCount === 1 ? 'item' : 'items'} moved to Trash.`,
+    );
+  };
+
+  const now = new Date();
+
+  return (
+    <div className="ib-page-container ib-narrow-page">
+      <header className="ib-page-header">
+        <div>
+          <div className="ib-section-title-wrap">
+            <StripeAccent />
+            <span className="label">AI RE-SORT</span>
+          </div>
+          <h1 className="ib-page-title">Re-sort with a bigger model</h1>
+          <p className="ib-page-sub">
+            Export every raw transcript and your current items as one self-explaining JSON bundle, then let any frontier AI clean up duplicates, fix speech-to-text errors, and link related ideas. When you apply the result, replaced items move safely to the Trash so nothing is ever lost.
+          </p>
+        </div>
+      </header>
+
+      <section className="ib-resort-step" aria-label="Export for AI">
+        <div className="label">01 · EXPORT VAULT BUNDLE</div>
+        <div className="ib-resort-actions">
+          <button type="button" className="ib-btn ib-btn-primary" onClick={downloadForAi}>
+            Download file for AI
+          </button>
+          <button type="button" className="ib-btn ib-btn-ghost" onClick={() => void handleCopy()}>
+            {copied ? 'Copied ✓' : 'Copy for AI'}
+          </button>
+        </div>
+      </section>
+
+      <section className="ib-resort-step" aria-label="Import AI response">
+        <div className="ib-resort-step-head">
+          <label htmlFor="ib-resort-textarea" className="label">
+            02 · PASTE OR IMPORT THE AI’S ANSWER
+          </label>
+          <div className="ib-import-file-wrap">
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".json,.txt,application/json,text/plain"
+              onChange={(e) => void handleFileChange(e)}
+              className="ib-sr-only"
+              id="ib-resort-file"
+            />
+            <button
+              type="button"
+              className="ib-btn ib-btn-ghost ib-btn-xs"
+              onClick={() => fileRef.current?.click()}
+            >
+              Import file (.json / .txt)
+            </button>
+          </div>
+        </div>
+
+        <textarea
+          id="ib-resort-textarea"
+          rows={9}
+          value={answerText}
+          onChange={(e) => {
+            setAnswerText(e.target.value);
+            if (error) setError(null);
+          }}
+          placeholder="Paste the AI's answer here (raw JSON or a markdown ```json code block)..."
+          className="ib-resort-textarea mono"
+          spellCheck={false}
+        />
+
+        <div className="ib-resort-actions">
+          <button
+            type="button"
+            className="ib-btn ib-btn-primary"
+            onClick={() => runPreview(answerText)}
+          >
+            Preview
+          </button>
+          {answerText && (
+            <button
+              type="button"
+              className="ib-btn ib-btn-ghost"
+              onClick={() => {
+                setAnswerText('');
+                setPlan(null);
+                setError(null);
+              }}
+            >
+              Clear
+            </button>
+          )}
+        </div>
+
+        {error && (
+          <div role="alert" className="ib-pair-error">
+            <span className="ib-tally-dot" aria-hidden="true" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {appliedMessage && (
+          <div role="status" className="ib-success-banner mono">
+            {appliedMessage}
+          </div>
+        )}
+      </section>
+
+      {plan && (
+        <section className="ib-resort-preview" aria-label="Re-sort preview">
+          <div className="ib-preview-head">
+            <div>
+              <div className="label">03 · PREVIEW PLAN</div>
+              <div className="ib-preview-stats mono">
+                <span className="is-ok">+{plan.items.length} NEW ITEMS</span>
+                <span aria-hidden="true">·</span>
+                <span className="is-warn">{plan.trashIds.length} TO TRASH</span>
+                <span aria-hidden="true">·</span>
+                <span>{plan.links.length} LINKS</span>
+              </div>
+            </div>
+
+            <div className="ib-resort-actions">
+              <button
+                type="button"
+                className="ib-btn ib-btn-ghost"
+                onClick={() => setPlan(null)}
+              >
+                Cancel
+              </button>
+              <button type="button" className="ib-btn ib-btn-tally" onClick={handleApply}>
+                Apply ({plan.items.length})
+              </button>
+            </div>
+          </div>
+
+          {plan.warnings.length > 0 && (
+            <ul className="ib-preview-warnings">
+              {plan.warnings.map((w, idx) => (
+                <li key={idx} className="mono">
+                  {w}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="ib-rows-stack ib-preview-rows">
+            {plan.items.map((item) => {
+              const meta = TYPE_META[item.type];
+              return (
+                <div
+                  key={item.id}
+                  className="ib-item-row is-preview"
+                  style={{ '--row-accent': `var(${meta.cssVar})` } as React.CSSProperties}
+                >
+                  <span className="ib-row-stripe" aria-hidden="true" />
+                  <div className="ib-row-body is-static">
+                    <span className="ib-row-text">{item.text}</span>
+                    <span className="ib-row-meta">
+                      <span className="ib-row-type mono" style={{ color: `var(${meta.cssVar})` }}>
+                        {meta.short}
+                      </span>
+                      {item.person && <span className="ib-row-person">{item.person}</span>}
+                      {item.due_date && (
+                        <span className="ib-row-due mono">{describeDueDate(item.due_date, now)}</span>
+                      )}
+                      {item.status === 'done' && <span className="mono ib-muted-meta">DONE</span>}
+                      {item.count > 1 && <span className="ib-count-badge mono">×{item.count}</span>}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

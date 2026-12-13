@@ -216,9 +216,10 @@ describe('graph', () => {
       links: [{ item_id_a: 'b', item_id_b: 'c' }],
     };
     const g = buildGraph(s);
-    expect(g.nodes.map((n) => n.id).sort()).toEqual(['a', 'b', 'c', 'person:priya']);
+    expect(g.nodes.map((n) => n.id).sort()).toEqual(['a', 'b', 'c', 'capture:k', 'person:priya']);
     const kinds = Object.fromEntries(g.edges.map((e) => [`${e.source}-${e.target}`, e.kind]));
-    expect(kinds['a-c']).toBe('together');
+    expect(kinds['a-capture:k']).toBe('together');
+    expect(kinds['c-capture:k']).toBe('together');
     expect(kinds['b-c']).toBe('related');
     expect(kinds['a-b']).toBe('similar');
     expect(g.nodes.find((n) => n.id === 'person:priya')!.weight).toBe(2);

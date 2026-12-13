@@ -130,7 +130,7 @@ const GraphNodeView = React.memo(function GraphNodeView({
   labelColor: string;
   ringColor: string;
 }) {
-  const r = nodeRadius(node.weight);
+  const r = node.kind === 'capture' ? 3 : nodeRadius(node.weight);
 
   const circleProps = useAnimatedProps<CircleProps>(() => {
     const arr = posSv.value;
@@ -462,13 +462,14 @@ export function GraphView({
                 const isSelected = node.id === selectedId;
                 const isNeighbor = neighbors.has(node.id);
                 const isPerson = node.kind === 'person';
-                const nodeColor = isPerson || !node.type ? p.ink : typeColor(node.type);
+                const isCapture = node.kind === 'capture';
+                const nodeColor = isCapture ? p.faint : isPerson || !node.type ? p.ink : typeColor(node.type);
                 const baseOpacity = node.done && !isSelected && !isNeighbor ? 0.45 : 1;
                 const opacity = hasSelection ? (isNeighbor ? 1 : 0.14) : baseOpacity;
                 const showLabel =
                   isSelected ||
                   (hasSelection && isNeighbor) ||
-                  (!hasSelection && (isPerson || node.weight > 1 || graph.nodes.length <= 18));
+                  (!isCapture && !hasSelection && (isPerson || node.weight > 1 || graph.nodes.length <= 18));
 
                 return (
                   <GraphNodeView
