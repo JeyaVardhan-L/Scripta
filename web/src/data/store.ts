@@ -1,10 +1,13 @@
 import { useSyncExternalStore } from 'react';
 import { buildGraph, type Graph, type GraphOptions } from '@core/graph';
-import { SyncError } from '@core/githubStore';
+import { driveAccountEmail, driveRemote } from '@core/driveStore';
+import { githubRemote } from '@core/githubStore';
+import { SyncError, type RemoteStore } from '@core/remoteStore';
 import { applyResortToState, buildResortRequest, planResort, type ResortPlan } from '@core/resort';
 import { syncOnce } from '@core/syncEngine';
 import type { Item } from '@core/types';
-import { decodePairing, emptyState, syncConfigSchema, type SyncConfig, type VaultState } from '@core/vault';
+import { decodePairing, emptyState, keyBytes, syncConfigSchema, type SyncConfig, type VaultState } from '@core/vault';
+import { cachedToken, forgetToken, preloadGoogle, requestGoogleToken } from '../lib/googleAuth';
 
 /**
  * Website data layer. The vault is cached in localStorage so the page opens instantly and works
@@ -13,7 +16,8 @@ import { decodePairing, emptyState, syncConfigSchema, type SyncConfig, type Vaul
 const CFG_KEY = 'ib.sync.v1';
 const STATE_KEY = 'ib.state.v1';
 
-export type SyncPhase = 'unpaired' | 'idle' | 'syncing' | 'error' | 'offline';
+/** 'signin': paired with Google Drive, waiting for the user to click "Sign in with Google". */
+export type SyncPhase = 'unpaired' | 'idle' | 'syncing' | 'error' | 'offline' | 'signin';
 
 export interface WebStore {
   config: SyncConfig | null;
@@ -77,6 +81,7 @@ export function pair(linkOrCode: string): void {
   const cfg = decodePairing(code);
   localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
   set({ config: cfg, phase: 'idle', error: null });
+  if (cfg.provider === 'drive') preloadGoogle();
   void syncNow();
 }
 
@@ -95,10 +100,55 @@ export function pairFromLocationHash(): boolean {
 }
 
 export function unpair(): void {
+  forgetToken();
   localStorage.removeItem(CFG_KEY);
   localStorage.removeItem(STATE_KEY);
   localStorage.removeItem('ib.lastSyncAt');
   set({ config: null, state: emptyState(), phase: 'unpaired', lastSyncAt: null, error: null, ready: false });
+}
+
+// ---------- Google Drive ----------
+
+class NeedsGoogleSignIn extends SyncError {
+  constructor() {
+    super('Sign in with Google to sync.', 'auth');
+  }
+}
+
+/** Drive tokens come only from a click (see googleAuth.ts); without one, sync waits in the 'signin' phase. */
+const webDriveAuth = {
+  async getToken(fresh: boolean): Promise<string> {
+    if (fresh) forgetToken();
+    const t = cachedToken();
+    if (!t) throw new NeedsGoogleSignIn();
+    return t;
+  },
+};
+
+/** Called from the "Sign in with Google" button. Checks the account is the one the phone uses. */
+export async function signInWithGoogle(): Promise<void> {
+  const cfg = store.config;
+  if (cfg?.provider !== 'drive') return;
+  try {
+    const token = await requestGoogleToken(cfg.account);
+    const email = await driveAccountEmail(token);
+    if (email && email.toLowerCase() !== cfg.account.toLowerCase()) {
+      forgetToken();
+      set({
+        phase: 'signin',
+        error: `You signed in as ${email}, but your phone syncs with ${cfg.account}. Sign in with that account.`,
+      });
+      return;
+    }
+    set({ error: null });
+    await syncNow();
+  } catch (e) {
+    set({ phase: 'signin', error: (e as Error).message });
+  }
+}
+
+function remoteFor(cfg: SyncConfig): RemoteStore {
+  return cfg.provider === 'drive' ? driveRemote(webDriveAuth) : githubRemote(cfg, 'web');
 }
 
 // ---------- sync ----------
@@ -134,7 +184,8 @@ async function runOnce() {
   set({ phase: 'syncing' });
   try {
     await syncOnce({
-      cfg,
+      key: keyBytes(cfg),
+      store: remoteFor(cfg),
       device: 'web',
       side: 'web',
       loadLocal: async () => store.state,
@@ -145,6 +196,10 @@ async function runOnce() {
     localStorage.setItem('ib.lastSyncAt', String(at));
     set({ phase: 'idle', lastSyncAt: at, error: null, ready: true });
   } catch (e) {
+    if (e instanceof NeedsGoogleSignIn) {
+      set({ phase: 'signin' });
+      return;
+    }
     const offline = e instanceof SyncError && e.kind === 'network';
     set({ phase: offline ? 'offline' : 'error', error: (e as Error).message });
   }
@@ -222,7 +277,8 @@ export function emptyTrash(): number {
 // ---------- selectors ----------
 
 export const liveItems = (s: VaultState) => s.items.filter((i) => !i.deleted_at);
-export const trashedItems = (s: VaultState) => s.items.filter((i) => i.deleted_at).sort((a, b) => (b.deleted_at ?? 0) - (a.deleted_at ?? 0));
+export const trashedItems = (s: VaultState) =>
+  s.items.filter((i) => i.deleted_at).sort((a, b) => (b.deleted_at ?? 0) - (a.deleted_at ?? 0));
 
 export function sourcesFor(s: VaultState, itemId: string) {
   const caps = new Map(s.captures.map((c) => [c.id, c]));
@@ -233,7 +289,9 @@ export function sourcesFor(s: VaultState, itemId: string) {
 }
 
 export function relatedFor(s: VaultState, itemId: string): Item[] {
-  const ids = new Set(s.links.flatMap((l) => (l.item_id_a === itemId ? [l.item_id_b] : l.item_id_b === itemId ? [l.item_id_a] : [])));
+  const ids = new Set(
+    s.links.flatMap((l) => (l.item_id_a === itemId ? [l.item_id_b] : l.item_id_b === itemId ? [l.item_id_a] : [])),
+  );
   return liveItems(s).filter((i) => ids.has(i.id));
 }
 

@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
-import { Linking, ScrollView, Share, StyleSheet, Text, TextInput, View, Alert } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatDateTime } from '../core/dates';
@@ -9,21 +9,29 @@ import {
   disconnectSync,
   getPairingLink,
   getSyncConfig,
+  saveDriveConfig,
   saveSyncConfig,
   syncNow,
   tokenCreationUrl,
   useSyncStatus,
 } from '../services/syncService';
+import { driveAvailable, signInToGoogle } from '../services/googleAuth';
 import { Button, Label, Panel } from '../ui/components';
 import { Guide } from '../ui/Guide';
 import { FONTS, RADIUS, SPACE, usePalette } from '../ui/theme';
 
 const SYNC_GUIDE_STEPS = [
+  'Tap "Sign in with Google" and pick your account. Scripta keeps an encrypted copy of your notes in a hidden folder of your Google Drive that only Scripta can open.',
+  'To see your notes on a computer, scan the QR code with it, or tap "Copy link" or "Share link" and open that link there.',
+  'On the computer, sign in with the same Google account when the website asks.',
+  'Nothing else to do: phone and computer sync whenever they are online.',
+  'Prefer GitHub? Open "Use a GitHub repository instead" and follow the steps there.',
+] as const;
+
+const GITHUB_GUIDE_STEPS = [
   'On GitHub, create an empty private repository, for example scripta_data.',
-  'Tap "Open GitHub token page". GitHub opens with the form prefilled: choose "Only select repositories", pick that repository, keep Contents set to Read and write, and create the token.',
-  'Enter your GitHub Owner, Repository, and token below, then tap "Save & sync".',
-  'To pair a computer, scan the QR code or tap "Copy link" or "Share link" and open that link on your computer.',
-  'Nothing else to do: phone and computer sync encrypted notes whenever they are online.',
+  'Tap "Open GitHub token page". Choose "Only select repositories", pick that repository, keep Contents set to Read and write, and create the token.',
+  'Enter your GitHub owner, repository and token below, then tap "Save & sync".',
 ] as const;
 
 export default function SyncScreen() {
@@ -37,10 +45,13 @@ export default function SyncScreen() {
   const [pairingLink, setPairingLink] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [provider, setProvider] = useState<'github' | 'drive' | null>(null);
+  const [showGithub, setShowGithub] = useState(!driveAvailable);
 
   useEffect(() => {
     void getSyncConfig().then((cfg) => {
-      if (cfg) {
+      setProvider(cfg?.provider ?? null);
+      if (cfg?.provider === 'github') {
         setOwner(cfg.owner);
         setRepoName(cfg.repo);
       }
@@ -69,10 +80,30 @@ export default function SyncScreen() {
     }
   };
 
+  const handleGoogle = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const account = await signInToGoogle();
+      if (!account) return;
+      await saveDriveConfig(account);
+      setPairingLink(await getPairingLink());
+      await syncNow();
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setMsg({ ok: true, text: `Syncing with Google Drive as ${account}.` });
+    } catch (e) {
+      setMsg({ ok: false, text: (e as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleDisconnect = () => {
     Alert.alert(
       'Disconnect sync?',
-      'Removes the GitHub token from this phone. Your local data and encryption key are kept.',
+      provider === 'drive'
+        ? 'Signs this phone out of Google for Scripta. Your notes stay on the phone and in your Drive, and the encryption key is kept.'
+        : 'Removes the GitHub token from this phone. Your local data and encryption key are kept.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -181,72 +212,107 @@ export default function SyncScreen() {
           ) : null}
         </>
       ) : (
-        <Panel>
-          <Label>Setup steps</Label>
-          <View style={styles.steps}>
-            <Text style={[styles.stepText, { color: p.ink }]}>
-              1. Create a private empty repo named {repoName.trim() || 'scripta_data'} on GitHub.
-            </Text>
-            <Text style={[styles.stepText, { color: p.ink }]}>
-              2. Create the token (fine-grained, only that repo, Contents read and write).
-            </Text>
-            <Text style={[styles.stepText, { color: p.ink }]}>3. Paste it below.</Text>
-          </View>
+        <>
+          {driveAvailable ? (
+            <Panel>
+              <Label>Google Drive</Label>
+              <Text style={[styles.stepText, { color: p.ink, marginTop: SPACE[2] }]}>
+                Sign in once and your notes sync to a hidden Scripta folder in your Google Drive, encrypted on this
+                phone first. Nothing to create or copy.
+              </Text>
+              <View style={styles.btnRow}>
+                <Button
+                  label={busy ? 'Signing in…' : 'Sign in with Google'}
+                  variant="tally"
+                  icon="logo-google"
+                  loading={busy}
+                  disabled={busy}
+                  onPress={() => void handleGoogle()}
+                />
+              </View>
+            </Panel>
+          ) : null}
 
-          <View style={styles.tokenBtnWrap}>
-            <Button
-              label="Open GitHub token page"
-              variant="line"
-              size="sm"
-              icon="open-outline"
-              onPress={() => void Linking.openURL(tokenCreationUrl(owner.trim() || 'JeyaVardhan-L'))}
-            />
-          </View>
+          {driveAvailable ? (
+            <Pressable
+              onPress={() => setShowGithub((v) => !v)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: showGithub }}
+              hitSlop={8}
+            >
+              <Text style={[styles.toggleText, { color: p.muted }]}>
+                {showGithub ? 'Hide GitHub setup' : 'Use a GitHub repository instead'}
+              </Text>
+            </Pressable>
+          ) : null}
 
-          <Label style={styles.fieldLabel}>Owner</Label>
-          <TextInput
-            value={owner}
-            onChangeText={setOwner}
-            autoCapitalize="none"
-            autoCorrect={false}
-            placeholder="JeyaVardhan-L"
-            placeholderTextColor={p.faint}
-            style={inputStyle}
-          />
+          {showGithub ? (
+            <Panel>
+              <Label>GitHub repository</Label>
+              <View style={styles.steps}>
+                {GITHUB_GUIDE_STEPS.map((step, i) => (
+                  <Text key={step} style={[styles.stepText, { color: p.ink }]}>
+                    {i + 1}. {step}
+                  </Text>
+                ))}
+              </View>
 
-          <Label style={styles.fieldLabel}>Repository</Label>
-          <TextInput
-            value={repoName}
-            onChangeText={setRepoName}
-            autoCapitalize="none"
-            autoCorrect={false}
-            placeholder="scripta_data"
-            placeholderTextColor={p.faint}
-            style={inputStyle}
-          />
+              <View style={styles.tokenBtnWrap}>
+                <Button
+                  label="Open GitHub token page"
+                  variant="line"
+                  size="sm"
+                  icon="open-outline"
+                  onPress={() => void Linking.openURL(tokenCreationUrl(owner.trim() || 'JeyaVardhan-L'))}
+                />
+              </View>
 
-          <Label style={styles.fieldLabel}>GitHub token</Label>
-          <TextInput
-            value={token}
-            onChangeText={setToken}
-            secureTextEntry
-            autoCapitalize="none"
-            autoCorrect={false}
-            placeholder="github_pat_…"
-            placeholderTextColor={p.faint}
-            style={inputStyle}
-          />
+              <Label style={styles.fieldLabel}>Owner</Label>
+              <TextInput
+                value={owner}
+                onChangeText={setOwner}
+                autoCapitalize="none"
+                autoCorrect={false}
+                placeholder="JeyaVardhan-L"
+                placeholderTextColor={p.faint}
+                style={inputStyle}
+              />
 
-          <View style={styles.btnRow}>
-            <Button
-              label={busy ? 'Saving…' : 'Save & sync'}
-              variant="tally"
-              loading={busy}
-              disabled={busy}
-              onPress={() => void handleSaveAndSync()}
-            />
-          </View>
-        </Panel>
+              <Label style={styles.fieldLabel}>Repository</Label>
+              <TextInput
+                value={repoName}
+                onChangeText={setRepoName}
+                autoCapitalize="none"
+                autoCorrect={false}
+                placeholder="scripta_data"
+                placeholderTextColor={p.faint}
+                style={inputStyle}
+              />
+
+              <Label style={styles.fieldLabel}>GitHub token</Label>
+              <TextInput
+                value={token}
+                onChangeText={setToken}
+                secureTextEntry
+                autoCapitalize="none"
+                autoCorrect={false}
+                placeholder="github_pat_…"
+                placeholderTextColor={p.faint}
+                style={inputStyle}
+              />
+
+              <View style={styles.btnRow}>
+                <Button
+                  label={busy ? 'Saving…' : 'Save & sync'}
+                  variant="tally"
+                  loading={busy}
+                  disabled={busy}
+                  onPress={() => void handleSaveAndSync()}
+                />
+              </View>
+            </Panel>
+          ) : null}
+        </>
       )}
 
       {msg ? <Text style={[styles.msgText, { color: msg.ok ? p.ok : p.danger }]}>{msg.text}</Text> : null}
@@ -331,6 +397,11 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     fontFamily: FONTS.mono,
     fontSize: 14,
+  },
+  toggleText: {
+    fontFamily: FONTS.medium,
+    fontSize: 13,
+    textDecorationLine: 'underline',
   },
   msgText: {
     fontFamily: FONTS.regular,

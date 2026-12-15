@@ -15,6 +15,8 @@ interface TopBarProps {
   lastSyncAt: number | null;
   error: string | null;
   onSyncNow: () => void;
+  /** Drive pairing: the click that opens Google's sign-in popup */
+  onSignIn: () => void;
   theme: ThemeMode;
   onToggleTheme: () => void;
   onRequestUnpair: () => void;
@@ -33,6 +35,8 @@ const NAV_ITEMS: { id: NavTab; label: string; short: string }[] = [
 
 function syncErrorNextStep(msg: string | null): string {
   const m = msg ?? '';
+  if (/google|drive/i.test(m))
+    return 'Press Sync now to try again. If it keeps failing, unpair and pair again from the phone.';
   if (/\b(401|403)\b|token|bad credentials/i.test(m)) {
     return 'Your GitHub token has expired or was revoked. Make a new one on the phone in Settings → Sync, then pair again.';
   }
@@ -49,6 +53,7 @@ export function TopBar({
   lastSyncAt,
   error,
   onSyncNow,
+  onSignIn,
   theme,
   onToggleTheme,
   onRequestUnpair,
@@ -157,7 +162,16 @@ export function TopBar({
           </nav>
 
           <div className="ib-topbar-actions">
-            {phase === 'error' ? (
+            {phase === 'signin' ? (
+              <button
+                type="button"
+                className="ib-btn ib-btn-tally"
+                onClick={onSignIn}
+                title={error ?? 'Your notes are in Google Drive. Sign in with the same account as your phone.'}
+              >
+                Sign in with Google
+              </button>
+            ) : phase === 'error' ? (
               <div ref={syncWrapRef} style={{ position: 'relative' }}>
                 <button
                   ref={syncBtnRef}

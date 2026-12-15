@@ -9,7 +9,7 @@ const nm = (p: string) => path.resolve(here, 'node_modules', p);
 // Their bare imports must resolve from web/node_modules, not the app's.
 export default defineConfig({
   // GitHub Pages serves the site under the repository name; CI passes it so a rename just works
-  base: process.env.PAGES_BASE ?? '/idea_bucket/',
+  base: process.env.PAGES_BASE ?? '/Scripta/',
   plugins: [react()],
   resolve: {
     alias: [

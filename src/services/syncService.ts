@@ -4,11 +4,14 @@ import * as SecureStore from 'expo-secure-store';
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import { b64UrlEncode } from '../core/bytes';
-import { SyncError } from '../core/githubStore';
+import { driveRemote } from '../core/driveStore';
+import { githubRemote } from '../core/githubStore';
+import { SyncError, type RemoteStore } from '../core/remoteStore';
 import { syncOnce } from '../core/syncEngine';
-import { pairingUrl, syncConfigSchema, type SyncConfig } from '../core/vault';
+import { keyBytes, pairingUrl, syncConfigSchema, syncLabel, type SyncConfig } from '../core/vault';
 import { kvStore, subscribe as onDbChange } from '../db/database';
 import * as repo from '../db/repo';
+import { phoneDriveAuth, signOutOfGoogle } from './googleAuth';
 
 /** Public website (GitHub Pages) that opens the same encrypted vault. */
 import { SITE_URL } from './repoInfo';
@@ -29,7 +32,14 @@ export interface SyncStatus {
   pending: boolean;
 }
 
-let status: SyncStatus = { phase: 'off', configured: false, repoLabel: null, lastSyncAt: null, lastError: null, pending: false };
+let status: SyncStatus = {
+  phase: 'off',
+  configured: false,
+  repoLabel: null,
+  lastSyncAt: null,
+  lastError: null,
+  pending: false,
+};
 const listeners = new Set<() => void>();
 function setStatus(p: Partial<SyncStatus>) {
   status = { ...status, ...p };
@@ -59,23 +69,52 @@ export async function getSyncConfig(): Promise<SyncConfig | null> {
   return cfgCache;
 }
 
-/** Saves owner/repo/token. Creates the 32-byte encryption key the first time (kept on reconnect so data stays readable). */
-export async function saveSyncConfig(input: { owner: string; repo: string; token: string }): Promise<SyncConfig> {
+/** The 32-byte encryption key, created once and kept across disconnects and provider switches so data stays readable. */
+async function vaultKey(): Promise<string> {
   const prev = await getSyncConfig();
   const key = prev?.key ?? (await SecureStore.getItemAsync(KEY_KEY)) ?? b64UrlEncode(Crypto.getRandomBytes(32));
   await SecureStore.setItemAsync(KEY_KEY, key);
-  const cfg = syncConfigSchema.parse({ owner: input.owner.trim(), repo: input.repo.trim(), token: input.token.trim(), key });
+  return key;
+}
+
+async function store(cfg: SyncConfig): Promise<SyncConfig> {
   await SecureStore.setItemAsync(CFG_KEY, JSON.stringify(cfg));
   cfgCache = cfg;
-  setStatus({ configured: true, phase: 'idle', repoLabel: `${cfg.owner}/${cfg.repo}`, lastError: null });
+  setStatus({ configured: true, phase: 'idle', repoLabel: syncLabel(cfg), lastError: null });
   return cfg;
 }
 
-/** Forgets the token on this phone. The encryption key is kept so reconnecting reads the same vault. */
+/** Saves owner/repo/token for GitHub sync. */
+export async function saveSyncConfig(input: { owner: string; repo: string; token: string }): Promise<SyncConfig> {
+  const key = await vaultKey();
+  return store(
+    syncConfigSchema.parse({
+      provider: 'github',
+      owner: input.owner.trim(),
+      repo: input.repo.trim(),
+      token: input.token.trim(),
+      key,
+    }),
+  );
+}
+
+/** Switches sync to Google Drive for an account the user just signed in with. */
+export async function saveDriveConfig(account: string): Promise<SyncConfig> {
+  const key = await vaultKey();
+  return store(syncConfigSchema.parse({ provider: 'drive', account, key }));
+}
+
+/** Forgets the token (or Google sign-in) on this phone. The encryption key is kept so reconnecting reads the same vault. */
 export async function disconnectSync(): Promise<void> {
+  const cfg = await getSyncConfig();
   await SecureStore.deleteItemAsync(CFG_KEY);
   cfgCache = null;
+  if (cfg?.provider === 'drive') await signOutOfGoogle();
   setStatus({ configured: false, phase: 'off', repoLabel: null, lastError: null });
+}
+
+function remoteFor(cfg: SyncConfig, device: string): RemoteStore {
+  return cfg.provider === 'drive' ? driveRemote(phoneDriveAuth) : githubRemote(cfg, device);
 }
 
 /** One-time link for the website: opening it on the PC pairs that browser for good. */
@@ -133,11 +172,13 @@ async function runOnce(): Promise<void> {
   } catch {
     /* unknown: try anyway */
   }
-  setStatus({ phase: 'syncing', configured: true, repoLabel: `${cfg.owner}/${cfg.repo}` });
+  setStatus({ phase: 'syncing', configured: true, repoLabel: syncLabel(cfg) });
   try {
+    const device = `android-${Platform.Version}`;
     await syncOnce({
-      cfg,
-      device: `android-${Platform.Version}`,
+      key: keyBytes(cfg),
+      store: remoteFor(cfg, device),
+      device,
       side: 'phone',
       loadLocal: repo.loadVaultState,
       saveLocal: async (m) => {
@@ -151,7 +192,11 @@ async function runOnce(): Promise<void> {
     setStatus({ phase: 'idle', lastSyncAt: at, lastError: null, pending: false });
   } catch (e) {
     const msg = e instanceof SyncError || e instanceof Error ? e.message : String(e);
-    setStatus({ phase: e instanceof SyncError && e.kind === 'network' ? 'offline' : 'error', lastError: msg, pending: true });
+    setStatus({
+      phase: e instanceof SyncError && e.kind === 'network' ? 'offline' : 'error',
+      lastError: msg,
+      pending: true,
+    });
   }
 }
 
@@ -162,7 +207,12 @@ let debounce: ReturnType<typeof setTimeout> | null = null;
 export async function startSync(): Promise<void> {
   const cfg = await getSyncConfig();
   const last = Number((await kvStore.get('sync.lastAt')) ?? '') || null;
-  setStatus({ configured: !!cfg, phase: cfg ? 'idle' : 'off', repoLabel: cfg ? `${cfg.owner}/${cfg.repo}` : null, lastSyncAt: last });
+  setStatus({
+    configured: !!cfg,
+    phase: cfg ? 'idle' : 'off',
+    repoLabel: cfg ? syncLabel(cfg) : null,
+    lastSyncAt: last,
+  });
   onDbChange(() => {
     if (suppressNextChange) {
       suppressNextChange = false;

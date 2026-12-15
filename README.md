@@ -22,24 +22,28 @@ Open the app, tap, speak, leave. Recording stops by itself after about 4 seconds
 
 - **New look ("Signal")**: editorial design with a live level meter, spectrum colours per item type, new logo, smooth spring animations everywhere. See [docs/DESIGN.md](docs/DESIGN.md).
 - **Graph view** on the phone and the website: items said together, related, same person or similar wording are connected, Obsidian style.
-- **Website** at https://jeyavardhan-l.github.io/idea_bucket/ that shows the same items, synced.
-- **Sync, end-to-end encrypted**: the phone and the website share one encrypted file in your private GitHub repo `idea_bucket_data`. Pair a computer once; after that the phone syncs whenever it is online. Recording and transcription stay on the phone, and the AI key never leaves it.
+- **Website** at https://jeyavardhan-l.github.io/Scripta/ that shows the same items, synced.
+- **Sync, end-to-end encrypted**: the phone and the website share one encrypted file in your Google Drive (or a private GitHub repo). Pair a computer once; after that the phone syncs whenever it is online. Recording and transcription stay on the phone, and the AI key never leaves it.
 - **AI re-sort**: export everything for a bigger AI (ChatGPT, Claude, Gemini), paste its answer back on the phone or the website. The old items go to the trash.
 - **Trash**: deleted and replaced items can be restored; empty the trash when you need space.
 - **In-app updates**: Settings → Updates checks GitHub Releases and installs the new APK.
 
 ## Sync setup (once)
 
-1. On GitHub, the private repository **`idea_bucket_data`** holds the encrypted vault (already created).
-2. In the app: **Settings → Sync → Create token on GitHub**. The page opens pre-filled: choose *Only select repositories → idea_bucket_data*, *Contents: Read and write*, then **Generate token** and copy it.
-3. Paste it in the app and tap **Save & sync**.
-4. Tap **Copy link** or **Share link** and open it once on your computer (send it to yourself). That browser is now paired and stays paired. The secret is in the part after `#`, which browsers never send to any server.
+1. In the app: **Settings → Sync → Sign in with Google**. Scripta asks only for its own hidden folder in your Drive; it cannot see your other files.
+2. Tap **Copy link** or **Share link** and open it once on your computer, then sign in there with the same Google account. The secret is in the part after `#`, which browsers never send to any server.
 
-The vault is encrypted with XChaCha20-Poly1305 using a key generated on the phone; GitHub only ever stores ciphertext.
+To use GitHub instead, open **Use a GitHub repository instead** on the same screen: create an empty private repository, make a fine-grained token for only that repository with *Contents: Read and write*, paste it and tap **Save & sync**.
+
+The vault is encrypted with XChaCha20-Poly1305 using a key generated on the phone; Google and GitHub only ever store ciphertext.
+
+### For your own build
+
+Drive sign-in needs a Google Cloud project: enable the Drive API, create an **Android** OAuth client (package name and signing SHA-1) and a **Web** OAuth client (authorised JavaScript origin = the website), and put the Web client id in `src/core/google.ts`. With it empty, the app and site offer GitHub only.
 
 ## Install
 
-1. Open the [latest release](https://github.com/JeyaVardhan-L/idea_bucket/releases/latest) on your Android phone and download `idea-bucket-<version>.apk`.
+1. Open the [latest release](https://github.com/JeyaVardhan-L/Scripta/releases/latest) on your Android phone and download `idea-bucket-<version>.apk`.
 2. Open the file. If Android blocks it, allow your browser or file manager to **Install unknown apps** (Settings → Apps → *your browser* → Install unknown apps), then open the APK again.
 3. Updates install over the old version and keep your data, because every release is signed with the same key.
 
