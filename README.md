@@ -1,65 +1,67 @@
-# Idea Bucket
+<div align="center">
 
-Record spoken thoughts in a couple of seconds. Idea Bucket transcribes them **on your phone** (Whisper), then an AI model turns each recording into short, clear items: tasks, calls, things to delegate, ideas, things to learn, things to remember. It keeps every concrete detail, and when the same thought comes back it merges it into the existing item (×2, ×3 …) instead of making a duplicate.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/header-dark.png">
+  <img alt="Scripta: spoken words fly away, written ones stay." src="docs/header-light.png" width="100%">
+</picture>
 
-Open the app, tap, speak, leave. Recording stops by itself after about 4 seconds of silence.
+<br>
+
+[**Download for Android**](https://github.com/JeyaVardhan-L/Scripta/releases/latest)
+&nbsp;·&nbsp;
+[Website](https://jeyavardhan-l.github.io/Scripta/)
+&nbsp;·&nbsp;
+[Features](https://jeyavardhan-l.github.io/Scripta/features.html)
+&nbsp;·&nbsp;
+[Privacy](https://jeyavardhan-l.github.io/Scripta/privacy.html)
+
+</div>
+
+<br>
+
+Tap, speak, leave. Scripta turns a spoken thought into a written one: your phone transcribes it, an AI model sorts it into short items (tasks, calls, things to delegate, ideas, things to learn, things to remember), and everything stays in sync with your computer, encrypted.
+
+When the same thought comes back, it joins the item you already have (×2, ×3) instead of making a duplicate.
+
+## How it works
+
+1. **Record.** One tap in the app, from the home-screen widget, the long-press app shortcut or the Quick Settings tile. Recording stops by itself after a few seconds of silence, and the audio is saved to the phone straight away, so a thought is never lost, even offline.
+2. **Transcribe on the device.** Whisper runs on your phone. The audio is never uploaded.
+3. **Sort.** An AI model of your choice reads the text only and returns the items. Anything that fails waits in a queue and retries by itself.
+4. **Sync.** Your notes are encrypted on the phone and kept in your Google Drive (or a private GitHub repository). The website opens the same notes on a computer.
 
 ## Features
 
-- **Fast capture**: big record button, auto-stop on silence, manual stop, "saved ✓". The audio goes to a file on the phone straight away, so a thought is never lost, even with no network or if the app is killed.
-- **Ways to start recording**: long-press the app icon and pick **Record thought**, add the **Record thought** home-screen widget, or open `ideabucket://record`.
-- **On-device speech-to-text**: whisper.cpp through `whisper.rn`. `base.en` is the default; `tiny.en` is faster. The model downloads once.
-- **AI step**: works with any OpenAI-compatible chat-completions API. The default is NVIDIA NIM. The AI only ever sees the text, never the audio.
-- **Merging**: duplicates get a higher count and keep every original wording as "What you said". Related thoughts get linked to each other.
-- **Offline queue**: captures wait in a queue and retry automatically with exponential backoff (HTTP 429 is handled). The queue runs again when the app opens, when the network comes back, in the background about every 15 minutes, and when you tap **Retry**.
-- **Items**: grouped by type, with a ×N badge for recurring thoughts. Tap the circle to mark an item done. Tap an item to edit, delete, or see the original transcript excerpts.
-- **Views and filters**: Today, This week, Recurring, By person. Filter by type, person, or open/done, and search.
-- **Evening digest**: a notification at 21:00 by default (you can change the time) with today's counts and the top recurring item.
-- **Export / import**: all your data as one JSON file through the share sheet.
-- **Privacy**: audio is deleted after 7 days (you can change this; 0 keeps it forever). Transcripts are kept forever. Audio that hasn't been transcribed yet is never deleted.
-
-## What's new in v2
-
-- **New look ("Signal")**: editorial design with a live level meter, spectrum colours per item type, new logo, smooth spring animations everywhere. See [docs/DESIGN.md](docs/DESIGN.md).
-- **Graph view** on the phone and the website: items said together, related, same person or similar wording are connected, Obsidian style.
-- **Website** at https://jeyavardhan-l.github.io/Scripta/ that shows the same items, synced.
-- **Sync, end-to-end encrypted**: the phone and the website share one encrypted file in your Google Drive (or a private GitHub repo). Pair a computer once; after that the phone syncs whenever it is online. Recording and transcription stay on the phone, and the AI key never leaves it.
-- **AI re-sort**: export everything for a bigger AI (ChatGPT, Claude, Gemini), paste its answer back on the phone or the website. The old items go to the trash.
-- **Trash**: deleted and replaced items can be restored; empty the trash when you need space.
-- **In-app updates**: Settings → Updates checks GitHub Releases and installs the new APK.
-
-## Sync setup (once)
-
-1. In the app: **Settings → Sync → Sign in with Google**. Scripta asks only for its own hidden folder in your Drive; it cannot see your other files.
-2. Tap **Copy link** or **Share link** and open it once on your computer, then sign in there with the same Google account. The secret is in the part after `#`, which browsers never send to any server.
-
-To use GitHub instead, open **Use a GitHub repository instead** on the same screen: create an empty private repository, make a fine-grained token for only that repository with *Contents: Read and write*, paste it and tap **Save & sync**.
-
-The vault is encrypted with XChaCha20-Poly1305 using a key generated on the phone; Google and GitHub only ever store ciphertext.
-
-### For your own build
-
-Drive sign-in needs a Google Cloud project: enable the Drive API, create an **Android** OAuth client (package name and signing SHA-1) and a **Web** OAuth client (authorised JavaScript origin = the website), and put the Web client id in `src/core/google.ts`. With it empty, the app and site offer GitHub only.
+- **Capture:** a rolling waveform while you speak, auto-stop on silence, offline queue with retry and backoff.
+- **Items:** grouped by type, with a ×N badge for recurring thoughts. Swipe to finish or trash, with Undo. Open an item to edit it or read what you originally said.
+- **Views and filters:** Today, This week, Recurring and By person, plus search.
+- **Evening digest:** a notification at a time you choose, with the day's counts and the top recurring item.
+- **Re-sort:** export everything for a bigger AI (ChatGPT, Claude, Gemini), paste its answer back, and the old items go to the trash. Or sort a single recording again.
+- **Trash and backup:** restore deleted items, export or import everything as one file.
+- **Website:** Today, All, Graph (items connected by person, wording and time), Trash and re-sort, with guides for each page.
+- **Updates:** Settings → Updates checks GitHub Releases and installs the new APK.
 
 ## Install
 
 1. Open the [latest release](https://github.com/JeyaVardhan-L/Scripta/releases/latest) on your Android phone and download `idea-bucket-<version>.apk`.
-2. Open the file. If Android blocks it, allow your browser or file manager to **Install unknown apps** (Settings → Apps → *your browser* → Install unknown apps), then open the APK again.
-3. Updates install over the old version and keep your data, because every release is signed with the same key.
+2. Open the file. If Android blocks it, allow your browser or file manager to **Install unknown apps**, then open it again.
+3. Later versions install over the old one and keep your data, because every release is signed with the same key.
 
-Requires a 64-bit ARM (arm64-v8a) Android phone; that covers practically every phone from the last several years.
+Needs a 64-bit ARM Android phone, which covers almost every phone from the last several years.
 
-## First-run setup
+## First run
 
-1. **Speech model**: go to **Settings → Speech model** and tap the download icon next to `base.en` (~142 MB) or `tiny.en` (~75 MB). Use Wi-Fi. Anything you record before the download finishes stays in the queue and is transcribed once the model is there.
-2. **AI key**: go to **Settings → AI provider**, paste your API key, tap **Save**, then **Test connection**.
-   - Default endpoint: `https://integrate.api.nvidia.com/v1`, model `nvidia/nemotron-3-ultra-550b-a55b`. You can get a free key at build.nvidia.com.
-   - The key is kept in Android's encrypted secure storage on the phone. It is never part of the app or the repository, and it is not included in exports.
-3. Allow microphone access the first time you record, and notifications if you want the evening digest.
+The app opens with a short setup guide. In short:
 
-## Switching AI provider
+1. **Speech model.** Settings → Speech: download `base.en` (about 142 MB, English) or `tiny.en` (about 75 MB, faster). `base` handles other languages. Use Wi-Fi. Anything you record before the download finishes waits in the queue.
+2. **AI key.** Settings → AI provider: paste your key, then **Test connection**. The default is NVIDIA NIM, which offers a free key at build.nvidia.com. The key is kept in Android's secure storage, is never synced or exported, and never leaves the phone except to reach your provider.
+3. **Sync (optional).** Settings → Sync → **Sign in with Google**. Then open the pairing link on your computer and sign in with the same account. Scripta asks only for its own hidden Drive folder and cannot see your other files.
 
-Any OpenAI-compatible `/chat/completions` endpoint works. In Settings, tap a preset or type your own **Base URL** and **Model**, paste that provider's key, then **Save** and **Test connection**.
+Prefer GitHub? Under **Use a GitHub repository instead**, make an empty private repository and a fine-grained token for just that repository with *Contents: Read and write*.
+
+## AI providers
+
+Any OpenAI-compatible `/chat/completions` endpoint works. Pick a preset or type your own base URL and model. You can also add a fallback provider that takes over when the first one is rate-limited or down.
 
 | Provider | Base URL | Example model |
 |---|---|---|
@@ -67,37 +69,42 @@ Any OpenAI-compatible `/chat/completions` endpoint works. In Settings, tap a pre
 | Groq | `https://api.groq.com/openai/v1` | `llama-3.3-70b-versatile` |
 | OpenRouter | `https://openrouter.ai/api/v1` | `meta-llama/llama-3.3-70b-instruct` |
 | Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-2.5-flash` |
-| Local (Ollama, LM Studio…) | `http://<your-pc-ip>:11434/v1` | any instruct model |
+| Local (Ollama, LM Studio) | `http://<your-pc-ip>:11434/v1` | any instruct model |
 
-Model names change over time, so check your provider's model list.
+Model names change, so check your provider's list.
 
-## ⚠️ Release keystore: keep the backup
+## Privacy
 
-Release APKs are signed with one keystore. A backup copy and its passwords are at **`~/idea_bucket-keystore-BACKUP/`** on the build machine, outside this repo; it is never committed. CI reads the same keystore from the GitHub Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. **If you lose it, new versions will not install over the existing app** and you would have to uninstall, losing your data unless you exported it first. Copy that folder to a password manager or another safe place.
+- Audio stays on the phone and is deleted after 7 days by default (you choose; 0 keeps it). Audio that hasn't been transcribed is never deleted.
+- Only the text of a recording, plus the short text of your open items so duplicates can be spotted, goes to the AI provider you picked.
+- Sync is end-to-end encrypted with XChaCha20-Poly1305. The key is made on your phone and travels to your computer inside the pairing link's `#` fragment, which browsers never send to any server. Google and GitHub only ever hold ciphertext.
+- No accounts with us, no server of ours, no analytics, no ads. Read the full [privacy policy](https://jeyavardhan-l.github.io/Scripta/privacy.html).
 
 ## Development
 
 ```bash
 npm ci
 npm run typecheck && npm run lint && npm test
-NVIDIA_API_KEY=... npm run eval:llm      # live prompt evaluation → docs/llm-eval.md
 npx expo prebuild --platform android      # generates ./android (not committed)
-cd android && ./gradlew assembleRelease   # set IB_KEYSTORE_* env vars to sign with the release key
+cd android && ./gradlew assembleRelease   # set IB_KEYSTORE_* to sign with your own key
 ```
 
-Stack: Expo SDK 58 (prebuild / development build, not Expo Go), React Native 0.88, TypeScript strict, expo-router, expo-audio (native 16 kHz PCM stream written to WAV), whisper.rn, expo-sqlite, expo-secure-store, zod, react-native-android-widget.
+Website: `cd web && npm ci && npm run dev`. It reuses the app's pure logic from `src/core` through the `@core` alias.
 
-Code layout:
+**Stack:** Expo SDK 58 (development build, not Expo Go), React Native 0.88, TypeScript, expo-router, whisper.rn, expo-sqlite, expo-secure-store, zod. The website is Vite and React on GitHub Pages.
 
-- `src/core/`: pure logic with unit tests (prompt, JSON parsing and repair, zod schemas, merge planner, queue state machine and backoff, retention, filters, digest, backup format)
+**Layout:**
+
+- `src/core/`: pure logic with unit tests (prompt, parsing and repair, merge planner, queue, sync, encryption, graph, re-sort)
 - `src/db/`: SQLite schema, migrations and repository
-- `src/services/`: recording, Whisper, the pipeline/queue runner, notifications, backup, background task
-- `src/app/`: screens (expo-router)
-- `plugins/`: config plugins for the app shortcut, release signing and ABI selection
-- `.github/workflows/android.yml`: CI (typecheck → lint → tests → prebuild → signed APK → GitHub Release)
+- `src/services/`: recording, Whisper, the queue runner, sync, notifications, background task, updater
+- `src/app/`: screens
+- `plugins/`: config plugins for the app shortcut, Quick Settings tile and release build
+- `web/`: the website
+- `.github/workflows/`: Android release and website deploy
 
-Every push to `main` builds a signed APK and publishes it as release `v0.<phase>.<run>` (pushes to `v2-*` branches publish pre-releases). Changes under `web/` or `src/core/` deploy the website (`.github/workflows/pages.yml`).
+**Releases.** Every push to `main` builds a signed APK and publishes it as `v0.<phase>.<run>`; branches named `v2-*` publish pre-releases, which the in-app updater ignores. Changes under `web/` or `src/core/` redeploy the website. CI signs with the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Keep a private copy of that key: a different one would stop new versions installing over existing ones.
 
-Website: `cd web && npm ci && npm run dev`. It reuses `src/core` (sync, encryption, re-sort, graph) through the `@core` alias.
+**Google sign-in for your own build.** Create a Google Cloud project, enable the Drive API, add an Android OAuth client (package name and signing SHA-1) and a Web OAuth client (authorised origin = your website), and put the Web client id in `src/core/google.ts`. Left empty, the app offers GitHub sync only.
 
-Icons are generated from `src/core/logo.ts`: `npx tsx scripts/make-icons.ts`.
+**Assets.** Icons come from `src/core/logo.ts` (`npx tsx scripts/make-icons.ts`), the cloth texture from `scripts/make-texture.ts`, and the header above from `scripts/make-readme-header.ts`. The design notes are in [docs/DESIGN.md](docs/DESIGN.md).
