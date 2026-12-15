@@ -1,6 +1,5 @@
-Sync with Google Drive.
+Works without an AI key.
 
-- Sign in with Google under Settings → Sync. Your notes are encrypted on the phone and kept in a hidden Scripta folder in your Drive. No GitHub account or token needed.
-- On the computer, open the pairing link and sign in with the same Google account.
-- GitHub sync still works and existing setups carry over unchanged.
-- The website moved to its new address after the project was renamed.
+- With no AI key, each recording is still transcribed on the phone and kept as a plain note.
+- Add a key later in Settings → AI and those notes are sorted into tasks, calls and ideas automatically.
+- The setup guide now calls the AI key optional.

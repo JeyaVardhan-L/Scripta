@@ -1,4 +1,4 @@
-import { detailTokens, fallbackItemsForEmptyResult, linkPair, planMerge, shouldRefineText, type MergeContext } from '../src/core/merge';
+import { detailTokens, fallbackItemsForEmptyResult, linkPair, plainNoteItems, planMerge, shouldRefineText, type MergeContext } from '../src/core/merge';
 import type { LlmItem } from '../src/core/llmParse';
 import { aliasCandidates } from '../src/core/prompt';
 import type { Item } from '../src/core/types';
@@ -70,5 +70,17 @@ describe('helpers', () => {
   });
   it('linkPair is order independent', () => {
     expect(linkPair('b', 'a')).toEqual(['a', 'b']);
+  });
+});
+
+describe('plainNoteItems', () => {
+  it('keeps even a two word recording as one note', () => {
+    const [it] = plainNoteItems('buy milk');
+    expect(it).toMatchObject({ type: 'remember', text: 'buy milk', excerpt: 'buy milk' });
+  });
+  it('returns nothing for silence and trims long text', () => {
+    expect(plainNoteItems('   ')).toEqual([]);
+    const long = Array.from({ length: 60 }, (_, i) => `w${i}`).join(' ');
+    expect(plainNoteItems(long)[0]!.text.endsWith('…')).toBe(true);
   });
 });
