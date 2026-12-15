@@ -305,6 +305,9 @@ export function UnpairedView({ storeError, theme, onToggleTheme }: UnpairedViewP
           <a href="features.html" className="ib-text-link">
             All features
           </a>
+          <a href="privacy.html" className="ib-text-link">
+            Privacy policy
+          </a>
           <a href={REPO_URL} className="ib-text-link">
             GitHub
           </a>
