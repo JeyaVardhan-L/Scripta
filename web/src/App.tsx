@@ -7,7 +7,7 @@ import { ItemDrawer } from './components/ItemDrawer';
 import { SkeletonList } from './components/SkeletonList';
 import { TopBar, type NavTab } from './components/TopBar';
 import { UnpairedView } from './components/UnpairedView';
-import { syncNow, trashedItems, unpair, useStore } from './data/store';
+import { signInWithGoogle, syncNow, trashedItems, unpair, useStore } from './data/store';
 import { useTheme } from './lib/theme';
 import { FeedView, type ViewSlice } from './views/FeedView';
 import { GraphView } from './views/GraphView';
@@ -83,6 +83,7 @@ export default function App() {
           lastSyncAt={lastSyncAt}
           error={error}
           onSyncNow={() => void syncNow()}
+          onSignIn={() => void signInWithGoogle()}
           theme={theme}
           onToggleTheme={toggleTheme}
           onRequestUnpair={() => setUnpairOpen(true)}
@@ -92,7 +93,19 @@ export default function App() {
         />
 
         <main className="ib-main">
-          {!ready ? (
+          {!ready && phase === 'signin' ? (
+            <div className="ib-signin-empty">
+              <h2 className="ib-landing-h2">Sign in to see your notes</h2>
+              <p className="ib-landing-intro">
+                Your notes are kept encrypted in your Google Drive. Sign in with the same Google account as your phone
+                {config?.provider === 'drive' ? ` (${config.account})` : ''}.
+              </p>
+              {error ? <p className="ib-signin-error">{error}</p> : null}
+              <button type="button" className="ib-btn ib-btn-tally" onClick={() => void signInWithGoogle()}>
+                Sign in with Google
+              </button>
+            </div>
+          ) : !ready ? (
             <SkeletonList />
           ) : activeTab === 'today' || activeTab === 'all' ? (
             <FeedView
@@ -130,7 +143,7 @@ export default function App() {
         <ConfirmDialog
           open={unpairOpen}
           title="Unpair this browser?"
-          body="Local vault cache and pairing credentials will be removed from this browser. Your encrypted vault in GitHub stays untouched."
+          body="Local vault cache and pairing credentials will be removed from this browser. Your encrypted vault in Google Drive or GitHub stays untouched."
           confirmLabel="Unpair"
           danger
           onCancel={() => setUnpairOpen(false)}

@@ -1,6 +1,6 @@
-Fixes scrolling.
+Sync with Google Drive.
 
-- Lists scroll again. Version 0.4.14 made every row grab your finger, so you could not scroll; sorry about that.
-- Swipes still need a clear sideways drag, and trashing still offers Undo.
-- New canvas texture: woven white cloth by day, black cloth by night.
-- If the speech model you picked is not downloaded yet, recordings use one you already have instead of waiting.
+- Sign in with Google under Settings → Sync. Your notes are encrypted on the phone and kept in a hidden Scripta folder in your Drive. No GitHub account or token needed.
+- On the computer, open the pairing link and sign in with the same Google account.
+- GitHub sync still works and existing setups carry over unchanged.
+- The website moved to its new address after the project was renamed.

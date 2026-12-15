@@ -61,7 +61,9 @@ const vaultSchema = z.object({
       deleted_at: z.number().nullable().optional(),
     }),
   ),
-  sources: z.array(z.object({ item_id: z.string(), capture_id: z.string(), excerpt: z.string(), created_at: z.number().catch(0) })),
+  sources: z.array(
+    z.object({ item_id: z.string(), capture_id: z.string(), excerpt: z.string(), created_at: z.number().catch(0) }),
+  ),
   links: z.array(z.object({ item_id_a: z.string(), item_id_b: z.string() })),
   purged: z.array(z.object({ id: z.string(), purged_at: z.number() })),
 });
@@ -69,7 +71,14 @@ const vaultSchema = z.object({
 export const emptyState = (): VaultState => ({ captures: [], items: [], sources: [], links: [], purged: [] });
 
 export function toVaultCapture(c: Capture): VaultCapture {
-  return { id: c.id, transcript: c.transcript, status: c.status, error: c.error, created_at: c.created_at, duration_ms: c.duration_ms };
+  return {
+    id: c.id,
+    transcript: c.transcript,
+    status: c.status,
+    error: c.error,
+    created_at: c.created_at,
+    duration_ms: c.duration_ms,
+  };
 }
 
 const sourceKey = (s: ItemSource) => `${s.item_id}|${s.capture_id}|${s.excerpt}`;
@@ -80,7 +89,8 @@ const sourceKey = (s: ItemSource) => `${s.item_id}|${s.capture_id}|${s.excerpt}`
  */
 export function mergeStates(local: VaultState, remote: VaultState, prefer: 'local' | 'remote'): VaultState {
   const purgedMap = new Map<string, number>();
-  for (const p of [...local.purged, ...remote.purged]) purgedMap.set(p.id, Math.max(purgedMap.get(p.id) ?? 0, p.purged_at));
+  for (const p of [...local.purged, ...remote.purged])
+    purgedMap.set(p.id, Math.max(purgedMap.get(p.id) ?? 0, p.purged_at));
   const gone = (id: string) => purgedMap.has(id);
 
   const items = new Map<string, Item>();
@@ -113,9 +123,15 @@ export function mergeStates(local: VaultState, remote: VaultState, prefer: 'loca
   return {
     captures: [...captures.values()].sort((a, b) => a.created_at - b.created_at),
     items: [...items.values()].sort((a, b) => a.created_at - b.created_at || a.id.localeCompare(b.id)),
-    sources: [...sources.values()].sort((a, b) => a.created_at - b.created_at || sourceKey(a).localeCompare(sourceKey(b))),
-    links: [...links.values()].sort((a, b) => `${a.item_id_a}|${a.item_id_b}`.localeCompare(`${b.item_id_a}|${b.item_id_b}`)),
-    purged: [...purgedMap.entries()].map(([id, purged_at]) => ({ id, purged_at })).sort((a, b) => a.id.localeCompare(b.id)),
+    sources: [...sources.values()].sort(
+      (a, b) => a.created_at - b.created_at || sourceKey(a).localeCompare(sourceKey(b)),
+    ),
+    links: [...links.values()].sort((a, b) =>
+      `${a.item_id_a}|${a.item_id_b}`.localeCompare(`${b.item_id_a}|${b.item_id_b}`),
+    ),
+    purged: [...purgedMap.entries()]
+      .map(([id, purged_at]) => ({ id, purged_at }))
+      .sort((a, b) => a.id.localeCompare(b.id)),
   };
 }
 
@@ -161,7 +177,13 @@ export interface Envelope {
 export function encryptVault(v: Vault, key: Uint8Array, nonce24: Uint8Array): string {
   if (key.length !== 32 || nonce24.length !== 24) throw new Error('bad key or nonce length');
   const ct = xchacha20poly1305(key, nonce24).encrypt(utf8Encode(JSON.stringify(v)));
-  const env: Envelope = { format: 'idea-bucket-vault-enc', v: 1, alg: 'xchacha20-poly1305', n: b64Encode(nonce24), c: b64Encode(ct) };
+  const env: Envelope = {
+    format: 'idea-bucket-vault-enc',
+    v: 1,
+    alg: 'xchacha20-poly1305',
+    n: b64Encode(nonce24),
+    c: b64Encode(ct),
+  };
   return JSON.stringify(env);
 }
 
@@ -179,7 +201,9 @@ export function decryptVault(text: string, key: Uint8Array): Vault {
 
 // ---------- pairing ----------
 
-export interface SyncConfig {
+/** Where the encrypted vault lives: a private GitHub repository, or the app's hidden folder in the user's Google Drive. */
+export interface GithubSyncConfig {
+  provider: 'github';
   owner: string;
   repo: string;
   token: string;
@@ -187,20 +211,62 @@ export interface SyncConfig {
   key: string;
 }
 
-export const syncConfigSchema = z.object({
+export interface DriveSyncConfig {
+  provider: 'drive';
+  /** the Google account's email, so the website signs in to the same Drive */
+  account: string;
+  /** base64url, 32 bytes */
+  key: string;
+}
+
+export type SyncConfig = GithubSyncConfig | DriveSyncConfig;
+
+const keySchema = z.string().min(40);
+
+const githubConfigSchema = z.object({
+  provider: z.literal('github'),
   owner: z.string().regex(/^[A-Za-z0-9-]+$/),
   repo: z.string().regex(/^[A-Za-z0-9._-]+$/),
   token: z.string().min(10),
-  key: z.string().min(40),
+  key: keySchema,
 });
 
+const driveConfigSchema = z.object({
+  provider: z.literal('drive'),
+  account: z.string().min(3),
+  key: keySchema,
+});
+
+/** Configs saved before Drive existed have no `provider`: they are GitHub. */
+export const syncConfigSchema = z.preprocess(
+  (v) => (v && typeof v === 'object' && !('provider' in v) ? { ...v, provider: 'github' } : v),
+  z.discriminatedUnion('provider', [githubConfigSchema, driveConfigSchema]),
+);
+
+/** Short human label: "owner/repo" or "Google Drive (me@example.com)". */
+export function syncLabel(cfg: SyncConfig): string {
+  return cfg.provider === 'drive' ? `Google Drive (${cfg.account})` : `${cfg.owner}/${cfg.repo}`;
+}
+
 export function encodePairing(cfg: SyncConfig): string {
-  return b64UrlEncode(utf8Encode(JSON.stringify({ v: 1, o: cfg.owner, r: cfg.repo, t: cfg.token, k: cfg.key })));
+  const body =
+    cfg.provider === 'drive'
+      ? { v: 2, p: 'drive', a: cfg.account, k: cfg.key }
+      : { v: 1, o: cfg.owner, r: cfg.repo, t: cfg.token, k: cfg.key };
+  return b64UrlEncode(utf8Encode(JSON.stringify(body)));
 }
 
 export function decodePairing(code: string): SyncConfig {
-  const raw = JSON.parse(utf8Decode(b64Decode(code.trim()))) as { o: string; r: string; t: string; k: string };
-  return syncConfigSchema.parse({ owner: raw.o, repo: raw.r, token: raw.t, key: raw.k });
+  const raw = JSON.parse(utf8Decode(b64Decode(code.trim()))) as {
+    p?: string;
+    a?: string;
+    o?: string;
+    r?: string;
+    t?: string;
+    k?: string;
+  };
+  if (raw.p === 'drive') return syncConfigSchema.parse({ provider: 'drive', account: raw.a, key: raw.k });
+  return syncConfigSchema.parse({ provider: 'github', owner: raw.o, repo: raw.r, token: raw.t, key: raw.k });
 }
 
 export function keyBytes(cfg: SyncConfig): Uint8Array {

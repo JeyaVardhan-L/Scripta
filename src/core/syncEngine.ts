@@ -1,9 +1,10 @@
-import { readVaultFile, SyncError, writeVaultFile } from './githubStore';
-import type { FetchLike } from './llmClient';
-import { buildVault, decryptVault, emptyState, encryptVault, fingerprint, keyBytes, mergeStates, type SyncConfig, type VaultState } from './vault';
+import { SyncError, type RemoteStore } from './remoteStore';
+import { buildVault, decryptVault, emptyState, encryptVault, fingerprint, mergeStates, type VaultState } from './vault';
 
 export interface SyncDeps {
-  cfg: SyncConfig;
+  /** 32-byte vault key */
+  key: Uint8Array;
+  store: RemoteStore;
   device: string;
   side: 'phone' | 'web';
   loadLocal: () => Promise<VaultState>;
@@ -11,7 +12,6 @@ export interface SyncDeps {
   saveLocal: (merged: VaultState) => Promise<void>;
   randomBytes: (n: number) => Uint8Array;
   now?: () => number;
-  fetchImpl?: FetchLike;
 }
 
 export interface SyncResult {
@@ -23,10 +23,10 @@ export interface SyncResult {
 /** pull → merge → apply locally → push if the remote is behind. Retries on write conflicts. */
 export async function syncOnce(d: SyncDeps): Promise<SyncResult> {
   const now = d.now ?? Date.now;
-  const key = keyBytes(d.cfg);
+  const key = d.key;
   for (let attempt = 0; attempt < 4; attempt++) {
     const local = await d.loadLocal();
-    const remoteFile = await readVaultFile(d.cfg, d.fetchImpl);
+    const remoteFile = await d.store.read();
     const remote = remoteFile ? decryptVault(remoteFile.text, key) : emptyState();
     const merged = mergeStates(local, remote, d.side === 'phone' ? 'local' : 'remote');
     const fm = fingerprint(merged);
@@ -36,7 +36,7 @@ export async function syncOnce(d: SyncDeps): Promise<SyncResult> {
     if (!needPush) return { pulled, pushed: false, items: merged.items.length };
     const text = encryptVault(buildVault(merged, now(), d.device), key, d.randomBytes(24));
     try {
-      await writeVaultFile(d.cfg, text, remoteFile?.sha ?? null, d.device, d.fetchImpl);
+      await d.store.write(text, remoteFile?.version ?? null);
       return { pulled, pushed: true, items: merged.items.length };
     } catch (e) {
       if (e instanceof SyncError && e.kind === 'conflict') continue;

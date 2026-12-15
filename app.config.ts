@@ -29,7 +29,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   web: { favicon: './assets/favicon.png' },
   // repository of this build: the in-app updater and the website address follow it
-  extra: { ...config.extra, repo: process.env.GITHUB_REPOSITORY ?? 'JeyaVardhan-L/idea_bucket' },
+  extra: { ...config.extra, repo: process.env.GITHUB_REPOSITORY ?? 'JeyaVardhan-L/Scripta' },
   plugins: [
     'expo-router',
     ['expo-audio', { microphonePermission: 'Scripta records your spoken thoughts.', enableBackgroundRecording: false }],

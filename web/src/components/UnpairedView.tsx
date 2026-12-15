@@ -50,7 +50,7 @@ const PRIVACY_ITEMS = [
   {
     title: 'End-to-end encrypted sync',
     detail:
-      'Notes are encrypted with XChaCha20-Poly1305 before leaving the device and stored in a private GitHub repository you own.',
+      'Notes are encrypted with XChaCha20-Poly1305 before leaving the device, then stored in a hidden app folder of your own Google Drive (or a private GitHub repository you own).',
   },
   {
     title: 'Key stays in the link fragment',
@@ -61,14 +61,14 @@ const PRIVACY_ITEMS = [
 
 const PAIRING_STEPS = [
   `Install ${APP_NAME} on your Android phone (Download for Android above) and record a first thought.`,
-  'On GitHub, create an empty private repository, for example scripta_data.',
-  'On the phone open Settings → Sync and tap "Open GitHub token page". GitHub opens with the token form filled in: choose "Only select repositories", pick that repository, keep Contents set to Read and write, create the token, paste it under GitHub token in the app, and tap "Save & sync".',
+  'On the phone open Settings → Sync and tap "Sign in with Google". Your notes are kept encrypted in a hidden folder of your Google Drive. (Prefer GitHub? The app has a GitHub option under "Use a GitHub repository instead".)',
   'Tap "Copy link" (or scan the QR code) and open that link on this computer, or paste it in the box here and press Pair. This browser remembers the pairing.',
+  'If you use Google Drive, press "Sign in with Google" at the top and pick the same account as on your phone.',
   'Nothing else to do: phone and computer sync whenever they are online.',
 ] as const;
 
-const RELEASES_URL = 'https://github.com/JeyaVardhan-L/idea_bucket/releases/latest';
-const REPO_URL = 'https://github.com/JeyaVardhan-L/idea_bucket';
+const RELEASES_URL = 'https://github.com/JeyaVardhan-L/Scripta/releases/latest';
+const REPO_URL = 'https://github.com/JeyaVardhan-L/Scripta';
 
 export function UnpairedView({ storeError, theme, onToggleTheme }: UnpairedViewProps) {
   const [input, setInput] = useState('');
@@ -234,7 +234,7 @@ export function UnpairedView({ storeError, theme, onToggleTheme }: UnpairedViewP
               </h2>
               <p className="ib-landing-intro">
                 Your phone records and transcribes locally, your own key talks to your chosen model, and sync passes
-                through your private GitHub repository encrypted.
+                through your own Google Drive, encrypted.
               </p>
             </div>
             <ul className="ib-privacy-list">

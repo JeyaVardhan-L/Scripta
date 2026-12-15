@@ -140,3 +140,17 @@ html.lenis, html.lenis body {
     transition: none !important;
   }
 }
+
+.ib-signin-empty {
+  max-width: 34rem;
+  margin: 12vh auto 0;
+  padding: 0 20px;
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+}
+.ib-signin-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 14px;
+}
