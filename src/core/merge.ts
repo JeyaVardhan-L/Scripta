@@ -121,6 +121,26 @@ export function fallbackItemsForEmptyResult(transcript: string): LlmItem[] {
   ];
 }
 
+/** Shown on a recording that was kept as a plain note because no AI key was set. */
+export const UNSORTED_NOTE = 'Saved as a plain note. Add an AI key to sort it.';
+
+/** With no AI available, the whole recording becomes one note, however short. */
+export function plainNoteItems(transcript: string): LlmItem[] {
+  const words = transcript.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const text = words.length > 40 ? `${words.slice(0, 40).join(' ')}…` : words.join(' ');
+  return [
+    {
+      type: 'remember',
+      text,
+      person: null,
+      due_date: null,
+      excerpt: transcript.trim(),
+      match: { kind: 'new', id: null },
+    },
+  ];
+}
+
 /** Canonical ordering so a link is stored once regardless of direction. */
 export function linkPair(a: string, b: string): [string, string] {
   return a < b ? [a, b] : [b, a];

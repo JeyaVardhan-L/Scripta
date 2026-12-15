@@ -200,23 +200,23 @@ export default function CaptureScreen() {
         <Pressable
           onPress={() => router.push('/settings')}
           accessibilityRole="button"
-          accessibilityLabel="Add AI API key in Settings"
+          accessibilityLabel="Add an AI key in Settings to sort notes"
           style={({ pressed }) => [
             styles.warningRow,
             { borderColor: p.line, backgroundColor: pressed ? p.panelHi : 'transparent' },
           ]}
         >
-          <View style={[styles.warnDot, { backgroundColor: p.warn }]} />
+          <View style={[styles.warnDot, { backgroundColor: p.faint }]} />
           <Text style={[styles.warningText, { color: p.ink }]} numberOfLines={1}>
-            Add AI API key in Settings
+            Notes are saved plain. Add an AI key to sort them
           </Text>
           <Ionicons name="arrow-forward" size={14} color={p.muted} />
         </Pressable>
       ) : null}
 
-      {!setup.model || !setup.key ? (
+      {!setup.model ? (
         <Text style={[styles.safeNote, { color: p.faint }]}>
-          Recordings are saved safely on device until setup is finished.
+          Recordings are saved safely on device until the speech model is ready.
         </Text>
       ) : null}
 

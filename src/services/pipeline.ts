@@ -1,7 +1,7 @@
 import * as Network from 'expo-network';
 import { todayForPrompt } from '../core/dates';
 import { extractWithFallback, LlmError, type LlmConfig } from '../core/llmClient';
-import { fallbackItemsForEmptyResult, planMerge } from '../core/merge';
+import { fallbackItemsForEmptyResult, planMerge, plainNoteItems, UNSORTED_NOTE } from '../core/merge';
 import { aliasCandidates, buildUserMessage } from '../core/prompt';
 import { nextStep, retryTransition, transition, type StepResult } from '../core/queue';
 import { selectRelevantItems } from '../core/relevance';
@@ -130,9 +130,21 @@ async function doExtract(c: Capture): Promise<StepResult | null> {
   }
   const settings = await getSettings();
   const apiKey = await getApiKey();
-  if (!apiKey) return { kind: 'fatal', error: 'No API key set. Add it in Settings, then tap Retry.' };
-
   const now = Date.now();
+  if (!apiKey) {
+    // no AI yet: keep the words as a plain note so the app works from the first recording
+    const ops = planMerge(plainNoteItems(transcript), {
+      captureId: c.id,
+      transcript,
+      now,
+      aliasToId: new Map(),
+      existing: new Map(),
+      newId: repo.newId,
+    });
+    await repo.applyMergeOps(c.id, ops, now);
+    await repo.updateCapture(c.id, { error: UNSORTED_NOTE });
+    return { kind: 'ok', status: 'processed' };
+  }
   const open = await repo.openItems();
   const candidates = selectRelevantItems(transcript, open, 200);
   const aliased = aliasCandidates(candidates.map(({ id, type, text }) => ({ id, type, text })));
@@ -163,6 +175,15 @@ async function doExtract(c: Capture): Promise<StepResult | null> {
 
 /** Manual "Retry": failed → back into the queue, waiting ones → due now. */
 export async function retryAll(): Promise<void> {
+  // a key now exists: recordings kept as plain notes get their real sort
+  if (await getApiKey()) {
+    const plain = (await repo.listCaptures(['processed'], 1000)).filter((c) => c.error === UNSORTED_NOTE);
+    for (const c of plain) {
+      if (!(c.transcript ?? '').trim()) continue;
+      await repo.detachCaptureItems(c.id);
+      await repo.updateCapture(c.id, { status: 'transcribed', error: null, attempts: 0, next_attempt_at: null });
+    }
+  }
   const list = await repo.listCaptures(['failed', 'recorded', 'transcribed'], 1000);
   for (const c of list) {
     const t = retryTransition(c);

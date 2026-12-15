@@ -176,12 +176,12 @@ export default function WelcomeScreen() {
               <Text style={[styles.editorialLine, { color: p.ink }]}>You record a thought.</Text>
               <Text style={[styles.editorialLine, { color: p.ink }]}>It is transcribed on your phone.</Text>
               <Text style={[styles.editorialLine, { color: p.ink }]}>
-                An AI model sorts it into tasks, calls, ideas and things to remember.
+                With an AI key it is sorted into tasks, calls, ideas and things to remember.
               </Text>
             </View>
             <View style={[styles.featuredBox, { backgroundColor: p.panelHi, borderColor: p.line }]}>
               <Text style={[styles.bodyCopy, { color: p.ink }]}>
-                Recordings never leave the phone. Only the transcript text is sent to the AI provider you choose.
+                Recordings never leave the phone. If you add an AI key, only the transcript text is sent to the provider you choose.
               </Text>
             </View>
           </View>
@@ -189,9 +189,11 @@ export default function WelcomeScreen() {
 
         {item === 'ai' ? (
           <View style={styles.stepBody}>
-            <Text style={[styles.title, { color: p.ink }]}>Your own AI key.</Text>
+            <Text style={[styles.title, { color: p.ink }]}>Optional: AI sorting.</Text>
             <Text style={[styles.bodyCopy, { color: p.muted }]}>
-              The app uses an OpenAI-compatible API with your key, stored only on this phone in Android secure storage.
+              Without a key, every recording is still transcribed and kept as a plain note. Add a key whenever you like
+              and your saved notes are sorted into tasks, calls and ideas. The key stays on this phone in Android
+              secure storage.
             </Text>
 
             <View style={[styles.featuredBox, { backgroundColor: p.panelHi, borderColor: p.line }]}>
