@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy · Scripta</title>
+<meta name="description" content="What Scripta keeps on your phone, what leaves it, and where your notes are stored.">
+<meta name="theme-color" content="#e6e3dc">
+<link rel="icon" href="favicon-2.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Hallmark · shape: feature stack · scope: page · theme: custom (Linen: woven grey-white cloth, black cloth at night, ink, hairlines, one red, Source Serif 4 + Hanken Grotesk) · signature: the record dot peeling into a note */
+:root {
+  --bg: #e6e3dc;
+  --panel: #efede7;
+  --panel-hi: #e3e3e0;
+  --line: #cdc9bf;
+  --line-strong: #b8b8b3;
+  --ink: #161616;
+  --muted: #58585a;
+  --faint: #848482;
+  --tally: #d4361e;
+  --on-tally: #ffffff;
+  --tally-hover: color-mix(in srgb, #d4361e 88%, #e6e3dc);
+  --serif: "Source Serif 4", ui-serif, Georgia, serif;
+  --sans: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --measure: 1200px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121212;
+    --panel: #1b1b1b;
+    --panel-hi: #202022;
+    --line: rgba(255,255,255,.10);
+    --line-strong: rgba(255,255,255,.22);
+    --ink: #efefed;
+    --muted: #a3a3a0;
+    --faint: #77777a;
+    --tally: #ff4b4b;
+    --on-tally: #121212;
+    --tally-hover: color-mix(in srgb, #ff4b4b 88%, #121212);
+    color-scheme: dark;
+  }
+  body::after {
+    background-image: url(texture-dark.png);
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 18px/1.5 var(--serif);
+  -webkit-font-smoothing: antialiased;
+  font-synthesis: none;
+}
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image: url(texture-light.png);
+  background-size: 320px;
+}
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.wrap { max-width: var(--measure); margin: 0 auto; padding: 0 32px; }
+
+/* nav */
+.nav { border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 2; }
+.nav .wrap { display: flex; align-items: center; gap: 32px; height: 64px; }
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; font: 500 20px/1 var(--serif); letter-spacing: -0.2px; }
+.brand svg { width: 28px; height: 28px; }
+.nav nav { display: flex; gap: 24px; margin-left: auto; font: 400 15px/1 var(--sans); }
+.nav nav a { text-decoration: none; color: var(--muted); transition: color .15s var(--ease); }
+.nav nav a:hover { color: var(--ink); }
+
+footer .wrap { display: flex; flex-wrap: wrap; gap: 24px; justify-content: space-between; padding-top: 40px; padding-bottom: 40px; font: 400 15px/1.5 var(--sans); color: var(--muted); }
+
+/* policy text */
+.policy .wrap { max-width: 800px; padding-top: 72px; padding-bottom: 88px; }
+h1 { font: 400 clamp(40px, 5vw, 60px)/1.05 var(--serif); letter-spacing: -1.2px; margin: 0 0 16px; text-wrap: balance; }
+.updated { font: 400 14px/1.4 var(--sans); color: var(--muted); margin: 0 0 40px; }
+.policy h2 { font: 500 26px/1.25 var(--serif); letter-spacing: -0.2px; max-width: none; margin: 48px 0 12px; padding-top: 24px; border-top: 1px solid var(--line); }
+.policy p, .policy li { color: var(--ink); max-width: 64ch; }
+.policy p { margin: 0 0 16px; }
+.policy ul { margin: 0 0 16px; padding-left: 22px; }
+.policy li { margin-bottom: 8px; }
+.policy .lead { font-size: 21px; line-height: 1.45; color: var(--muted); }
+.policy code { font: 500 15px/1 var(--mono); background: var(--panel); border: 1px solid var(--line); padding: 2px 6px; border-radius: 4px; }
+@media (max-width: 860px) { .wrap { padding: 0 20px; } .nav nav { display: none; } .policy .wrap { padding-top: 48px; padding-bottom: 56px; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="Scripta, home">
+      <svg viewBox="172 172 680 680" aria-hidden="true"><path d="M 832 512 A 320 320 0 1 1 512 192 Z" fill="var(--ink)"/><path d="M 512 192 A 320 320 0 0 0 832 512 Z" fill="var(--tally)"/></svg>
+      Scripta
+    </a>
+    <nav aria-label="Pages">
+      <a href="./">Home</a>
+      <a href="features.html">All features</a>
+    </nav>
+  </div>
+</header>
+
+<main class="policy">
+  <div class="wrap">
+    <h1>Privacy policy</h1>
+    <p class="updated">Last updated 15 December 2026</p>
+    <p class="lead">Scripta has no server of its own. Your notes go from your phone to a place you choose, encrypted, and nobody running Scripta can read them.</p>
+
+    <h2>Who makes Scripta</h2>
+    <p>Scripta is a free, open-source Android app and website made by the GitHub user JeyaVardhan-L. The code is public at <a href="https://github.com/JeyaVardhan-L/Scripta">github.com/JeyaVardhan-L/Scripta</a>, so everything below can be checked against it.</p>
+
+    <h2>What stays on your phone</h2>
+    <ul>
+      <li>Your voice recordings. They are turned into text on the phone by a speech model that runs there. The audio is never uploaded.</li>
+      <li>Your notes, as a database on the phone.</li>
+      <li>Your AI key, in Android's secure storage. It is never synced, exported or sent anywhere except to the AI provider it belongs to.</li>
+    </ul>
+
+    <h2>What is sent to your AI provider</h2>
+    <p>To sort a recording into tasks and ideas, the app sends the text of that recording, plus the short text of your open items so duplicates can be spotted, to the AI provider you set up. By default that is NVIDIA's API, used with your own key; you can change the provider, and you can add a fallback one. That provider's privacy terms apply to what it receives. Scripta never sends audio.</p>
+
+    <h2>Google sign-in and Google Drive</h2>
+    <p>If you choose Sync with Google Drive, the app asks for one permission: <code>drive.appdata</code>. It lets Scripta read and write a single hidden folder that belongs to Scripta. Scripta cannot see, list or change your other files in Drive, and no other app can open that folder.</p>
+    <ul>
+      <li>The folder holds one file, <code>vault.json.enc</code>. Your notes are encrypted on your phone before they are uploaded, with a key that is created on the phone and shared only with the computers you pair. Google stores ciphertext it cannot read.</li>
+      <li>The app learns your Google account email address. It is used to label the connection and to check that the website is signed in to the same account. It stays on your phone and in your browser.</li>
+      <li>On the website, the Google access token is kept in your browser for about an hour and then discarded.</li>
+    </ul>
+    <p>Scripta's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+
+    <h2>If you choose GitHub instead</h2>
+    <p>The same encrypted file is stored in a private GitHub repository that you own, using a token you create that can reach only that repository. The token is kept in the phone's secure storage and, for each paired browser, in that browser.</p>
+
+    <h2>The website</h2>
+    <p>The website is a static page with no server behind it. It runs entirely in your browser. It keeps a cached copy of your notes and your pairing in that browser's local storage so it opens quickly, and you can remove them with Unpair. It has no analytics, no advertising and no tracking cookies. It loads fonts from Google Fonts, which means Google can see that your browser requested them. When you sign in with Google, it loads Google's sign-in script from Google.</p>
+
+    <h2>Who receives your information</h2>
+    <p>Only the services you pick: Google (your Drive) or GitHub (your repository) for storage, and your AI provider for sorting. Scripta does not sell your information, share it with anyone else, or use it for advertising.</p>
+
+    <h2>Deleting your information</h2>
+    <ul>
+      <li>On the phone, open Settings, then Sync, then Disconnect. Uninstalling the app removes everything stored on the phone.</li>
+      <li>To delete the encrypted file in Google Drive, open Google Drive, then Settings, then Manage apps, find Scripta and choose Delete hidden app data. You can also remove Scripta's access in your Google Account under third-party access.</li>
+      <li>For GitHub, delete the repository.</li>
+      <li>In a browser, use Unpair on the website.</li>
+    </ul>
+
+    <h2>Children</h2>
+    <p>Scripta is not aimed at children and does not knowingly collect their information.</p>
+
+    <h2>Changes and contact</h2>
+    <p>If this policy changes, the new version will appear on this page with a new date. Questions can go to the project's <a href="https://github.com/JeyaVardhan-L/Scripta/issues">issue tracker on GitHub</a>.</p>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Scripta. Open source on <a href="https://github.com/JeyaVardhan-L/Scripta">GitHub</a>.</span>
+    <span><a href="./">Home</a> · <a href="features.html">All features</a></span>
+  </div>
+</footer>
+</body>
+</html>
