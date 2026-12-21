@@ -25,7 +25,7 @@ export const PROVIDER_GUIDES: ProviderGuide[] = [
       'NVIDIA may ask you to verify a phone number the first time. This is normal for the free tier.',
       'Open any model from the list, for example the first one under "Models".',
       'Tap "Get API Key" (on some pages it is "Build with this NIM" and then "Generate API Key"). Tap "Generate Key".',
-      'Copy the key. It starts with nvapi-. Copy all of it, with no spaces before or after.',
+      'Copy the key. It begins with the letters nvapi and a dash. Copy all of it, with no spaces before or after.',
       'In Scripta: Settings → AI provider, tap the NVIDIA NIM preset, paste the key under API key, tap Test connection, then Save.',
       'The key is shown once. If you lose it, generate a new one and replace it in the app.',
     ],
