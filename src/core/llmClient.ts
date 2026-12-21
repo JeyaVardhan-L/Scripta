@@ -141,7 +141,7 @@ export async function testConnection(cfg: LlmConfig, fetchImpl: FetchLike = fetc
     { ...cfg, timeoutMs: 45_000 },
     [{ role: 'user', content: 'Reply with the single word: OK' }],
     fetchImpl,
-    16,
+    256, // reasoning models spend tokens thinking first; 16 left them with no answer
   );
   return reply.replace(/<think>[\s\S]*?<\/think>/gi, '').trim().slice(0, 40);
 }
