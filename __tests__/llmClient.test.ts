@@ -49,6 +49,16 @@ describe('llmClient', () => {
     await expect(extractItems(cfg, 'hi', f)).rejects.toMatchObject({ kind: 'output' });
     expect(f).toHaveBeenCalledTimes(2);
   });
+  it('treats a 400 DEGRADED model as a transient outage', async () => {
+    const f = jest.fn().mockResolvedValue(resp(400, '{"detail":"Function id x: DEGRADED function cannot be invoked"}'));
+    await expect(extractItems(cfg, 'hi', f)).rejects.toMatchObject({ kind: 'transient', status: 400 });
+  });
+
+  it('still treats an ordinary 400 as a settings error', async () => {
+    const f = jest.fn().mockResolvedValue(resp(400, 'unknown parameter'));
+    await expect(extractItems(cfg, 'hi', f)).rejects.toMatchObject({ kind: 'config' });
+  });
+
   it('classifies 429 as transient with retry-after', async () => {
     const f = jest.fn().mockResolvedValue(resp(429, 'slow down', { 'retry-after': '12' }));
     await expect(extractItems(cfg, 'hi', f)).rejects.toMatchObject({ kind: 'transient', retryAfterMs: 12000, status: 429 });

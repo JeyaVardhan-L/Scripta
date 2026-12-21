@@ -202,6 +202,15 @@ export default function WelcomeScreen() {
               </Text>
               <View style={styles.inlineBtn}>
                 <Button
+                  label="Step-by-step key guide"
+                  variant="line"
+                  size="sm"
+                  icon="key-outline"
+                  onPress={() => router.push('/settings/keys')}
+                />
+              </View>
+              <View style={styles.inlineBtn}>
+                <Button
                   label="Open build.nvidia.com"
                   variant="line"
                   size="sm"

@@ -3,6 +3,26 @@ import { z } from 'zod';
 export const DEFAULT_BASE_URL = 'https://integrate.api.nvidia.com/v1';
 export const DEFAULT_MODEL = 'nvidia/nemotron-3-ultra-550b-a55b';
 
+/** Other chat models on the same provider and key, tried in order when the main model is down. */
+export const DEFAULT_OTHER_MODELS = [
+  'nvidia/nemotron-3.5-lightning-30b-a3b',
+  'qwen/qwen4-35b-a3b',
+  'z-ai/glm-5.3-flash',
+  'minimaxai/minimax-m3.1-flash',
+  'moonshotai/kimi-k3.1-pro',
+  'google/gemma-3-12b-it',
+];
+
+export function parseModelList(s: string): string[] {
+  return s.split(/[\s,]+/).map((m) => m.trim()).filter(Boolean);
+}
+
+/** null = never edited: the NVIDIA list on NVIDIA, nothing elsewhere. */
+export function otherModelsFor(baseUrl: string, stored: string | null): string[] {
+  if (stored !== null) return parseModelList(stored);
+  return /nvidia\.com/i.test(baseUrl) ? DEFAULT_OTHER_MODELS : [];
+}
+
 export const WHISPER_MODELS = {
   'base.en': { file: 'ggml-base.en.bin', sizeMb: 142, label: 'base.en (better, ~142 MB)' },
   'tiny.en': { file: 'ggml-tiny.en.bin', sizeMb: 75, label: 'tiny.en (faster, ~75 MB)' },
@@ -17,6 +37,7 @@ export const settingsSchema = z.object({
   /** Backup AI provider, used when the main one is down or rate-limited. Empty base URL = off. */
   fallbackBaseUrl: z.string().trim().catch(''),
   fallbackModel: z.string().trim().catch(''),
+  otherModels: z.string().nullable().catch(null),
   audioRetentionDays: z.coerce.number().int().min(0).max(3650).catch(7),
   digestEnabled: z.boolean().catch(true),
   digestHour: z.coerce.number().int().min(0).max(23).catch(21),

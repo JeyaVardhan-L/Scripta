@@ -90,6 +90,7 @@ export default function RootLayout() {
           <Stack.Screen name="trash" options={{ title: 'Trash' }} />
           <Stack.Screen name="sync" options={{ title: 'Sync' }} />
           <Stack.Screen name="settings/ai" options={{ title: 'AI provider' }} />
+          <Stack.Screen name="settings/keys" options={{ title: 'How to get a key' }} />
           <Stack.Screen name="settings/speech" options={{ title: 'Speech' }} />
           <Stack.Screen name="settings/digest" options={{ title: 'Evening digest' }} />
           <Stack.Screen name="settings/resort" options={{ title: 'AI re-sort' }} />

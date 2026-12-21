@@ -1,5 +1,5 @@
-import { extractWithFallback, LlmError, shouldFallBack } from '../src/core/llmClient';
-import { whisperLanguage } from '../src/core/settings';
+import { extractWithChain, extractWithFallback, LlmError, shouldFallBack } from '../src/core/llmClient';
+import { DEFAULT_OTHER_MODELS, otherModelsFor, parseModelList, whisperLanguage } from '../src/core/settings';
 
 const main = { baseUrl: 'https://main.example/v1', apiKey: 'a', model: 'm1' };
 const backup = { baseUrl: 'https://backup.example/v1', apiKey: 'b', model: 'm2' };
@@ -48,5 +48,40 @@ describe('speech language', () => {
   it('pins English models to English and lets the multilingual model detect', () => {
     expect(whisperLanguage('base.en')).toBe('en');
     expect(whisperLanguage('base')).toBe('auto');
+  });
+});
+
+describe('model chain', () => {
+  const m = (model: string) => ({ baseUrl: 'https://x.example/v1', apiKey: 'k', model });
+  const byModel = (map: Record<string, () => Response>) =>
+    jest.fn((_url: string, init: RequestInit) => Promise.resolve(map[JSON.parse(String(init.body)).model]!()));
+
+  it('skips a degraded model and a model with no content, then succeeds on the third', async () => {
+    const f = byModel({
+      a: () => resp(400, { detail: 'DEGRADED function cannot be invoked' }),
+      b: () => resp(200, { choices: [{ message: { content: null } }] }),
+      c: ok,
+    });
+    const out = await extractWithChain([m('a'), m('b'), m('c')], 'hi', f);
+    expect(out.usedIndex).toBe(2);
+    expect(f).toHaveBeenCalledTimes(3);
+  });
+
+  it('stops at once when the main key is rejected', async () => {
+    const f = byModel({ a: () => resp(401, {}), b: ok });
+    await expect(extractWithChain([m('a'), m('b')], 'hi', f)).rejects.toMatchObject({ status: 401 });
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a transient error when every model is down', async () => {
+    const f = byModel({ a: () => resp(503, {}), b: () => resp(503, {}) });
+    await expect(extractWithChain([m('a'), m('b')], 'hi', f)).rejects.toMatchObject({ kind: 'transient' });
+  });
+
+  it('uses the NVIDIA list by default and nothing on other providers', () => {
+    expect(otherModelsFor('https://integrate.api.nvidia.com/v1', null)).toEqual(DEFAULT_OTHER_MODELS);
+    expect(otherModelsFor('https://api.groq.com/openai/v1', null)).toEqual([]);
+    expect(otherModelsFor('https://integrate.api.nvidia.com/v1', '')).toEqual([]);
+    expect(parseModelList('a, b\nc')).toEqual(['a', 'b', 'c']);
   });
 });

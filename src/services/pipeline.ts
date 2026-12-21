@@ -1,6 +1,7 @@
 import * as Network from 'expo-network';
 import { todayForPrompt } from '../core/dates';
-import { extractWithFallback, LlmError, type LlmConfig } from '../core/llmClient';
+import { extractWithChain, LlmError, type LlmConfig } from '../core/llmClient';
+import { otherModelsFor } from '../core/settings';
 import { fallbackItemsForEmptyResult, planMerge, plainNoteItems, UNSORTED_NOTE } from '../core/merge';
 import { aliasCandidates, buildUserMessage } from '../core/prompt';
 import { nextStep, retryTransition, transition, type StepResult } from '../core/queue';
@@ -152,7 +153,12 @@ async function doExtract(c: Capture): Promise<StepResult | null> {
   try {
     const fbKey = settings.fallbackBaseUrl && settings.fallbackModel ? await getFallbackApiKey() : '';
     const fallback: LlmConfig | null = fbKey ? { baseUrl: settings.fallbackBaseUrl, apiKey: fbKey, model: settings.fallbackModel } : null;
-    const out = await extractWithFallback({ baseUrl: settings.baseUrl, apiKey, model: settings.model }, fallback, message);
+    const sameProvider = otherModelsFor(settings.baseUrl, settings.otherModels)
+      .filter((m) => m !== settings.model)
+      .map((model): LlmConfig => ({ baseUrl: settings.baseUrl, apiKey, model, timeoutMs: 45_000 }));
+    const chain: LlmConfig[] = [{ baseUrl: settings.baseUrl, apiKey, model: settings.model }, ...sameProvider];
+    if (fallback) chain.push(fallback);
+    const out = await extractWithChain(chain, message);
     const llmItems = out.result.items.length ? out.result.items : fallbackItemsForEmptyResult(transcript);
     const ops = planMerge(llmItems, {
       captureId: c.id,
