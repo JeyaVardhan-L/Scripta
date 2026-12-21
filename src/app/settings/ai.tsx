@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,7 +18,7 @@ import { Guide } from '../../ui/Guide';
 import { FONTS, RADIUS, SPACE, usePalette } from '../../ui/theme';
 
 const AI_GUIDE_STEPS = [
-  'Pick a preset (NVIDIA NIM is selected by default; get a free key at build.nvidia.com under API keys) or enter any OpenAI-compatible Base URL and Model.',
+  'Pick a preset (NVIDIA NIM is selected by default) or enter any OpenAI-compatible Base URL and Model. New to API keys? Tap “How to get a key” below for every provider, step by step.',
   'Paste your key under API key, tap "Test connection" to verify it responds, then tap "Save".',
   'Your API key is stored in Android’s secure keystore on this phone and is never synced or exported.',
   'Backup provider below is optional: if set, it is used only when the main provider is down or rate-limited.',
@@ -26,7 +27,7 @@ const AI_GUIDE_STEPS = [
 const PRESETS = [
   { label: 'NVIDIA NIM', url: DEFAULT_BASE_URL, model: DEFAULT_MODEL },
   { label: 'Groq', url: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile' },
-  { label: 'OpenRouter', url: 'https://openrouter.ai/api/v1', model: 'meta-llama/llama-3.3-70b-instruct' },
+  { label: 'OpenRouter', url: 'https://openrouter.ai/api/v1', model: 'google/gemma-4-31b-it:free' },
   { label: 'Gemini', url: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash' },
 ];
 
@@ -158,6 +159,15 @@ export default function AiSettingsScreen() {
       keyboardShouldPersistTaps="handled"
     >
       <Guide id="ai" steps={AI_GUIDE_STEPS} style={styles.guide} />
+      <View style={{ marginBottom: SPACE[3], alignSelf: 'flex-start' }}>
+        <Button
+          label="How to get a key, step by step"
+          variant="line"
+          size="sm"
+          icon="key-outline"
+          onPress={() => router.push('/settings/keys')}
+        />
+      </View>
       <View style={styles.section}>
         <Text style={[styles.hintText, { color: p.muted }]}>Any OpenAI-compatible chat completions endpoint.</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.presetScroll}>
