@@ -1,3 +1,6 @@
-Fixes failures when the AI provider has a model down.
+Keeps sorting when an AI model is down.
 
-- A model reported as DEGRADED by the provider is now treated as a temporary outage. Recordings stay queued and retry on their own, and the backup provider is used if one is set.
+- If the main model fails, Scripta now tries other models on the same key, in order, before giving up. On NVIDIA the list is filled in for you; you can edit it under Settings → AI.
+- A model that NVIDIA reports as DEGRADED, or that answers with nothing, is skipped instead of failing the recording.
+- The backup provider is still used last.
+- The connection test gives reasoning models enough room to answer.

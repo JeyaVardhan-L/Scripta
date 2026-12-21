@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { testConnection } from '../../core/llmClient';
-import { DEFAULT_BASE_URL, DEFAULT_MODEL } from '../../core/settings';
+import { DEFAULT_BASE_URL, DEFAULT_MODEL, otherModelsFor, parseModelList } from '../../core/settings';
 import { retryAll } from '../../services/pipeline';
 import {
   getApiKey,
@@ -37,6 +37,7 @@ export default function AiSettingsScreen() {
 
   const [baseUrl, setBaseUrl] = useState(s.baseUrl);
   const [model, setModel] = useState(s.model);
+  const [others, setOthers] = useState(otherModelsFor(s.baseUrl, s.otherModels).join(', '));
   const [keyInput, setKeyInput] = useState('');
   const [savedKeyHint, setSavedKeyHint] = useState<string | null>(null);
   const [test, setTest] = useState<{ busy: boolean; msg: string | null; ok: boolean }>({
@@ -60,6 +61,7 @@ export default function AiSettingsScreen() {
     setSynced(s);
     setBaseUrl(s.baseUrl);
     setModel(s.model);
+    setOthers(otherModelsFor(s.baseUrl, s.otherModels).join(', '));
     setFbBaseUrl(s.fallbackBaseUrl);
     setFbModel(s.fallbackModel);
   }
@@ -69,7 +71,11 @@ export default function AiSettingsScreen() {
     void getFallbackApiKey().then((k) => setFbSavedKeyHint(k ? `••••${k.slice(-4)}` : null));
   }, []);
 
-  const aiDirty = baseUrl.trim() !== s.baseUrl || model.trim() !== s.model || keyInput.trim().length > 0;
+  const aiDirty =
+    baseUrl.trim() !== s.baseUrl ||
+    model.trim() !== s.model ||
+    parseModelList(others).join(',') !== otherModelsFor(s.baseUrl, s.otherModels).join(',') ||
+    keyInput.trim().length > 0;
   const fbDirty =
     fbBaseUrl.trim() !== s.fallbackBaseUrl || fbModel.trim() !== s.fallbackModel || fbKeyInput.trim().length > 0;
   const hasBackup = !!(
@@ -82,7 +88,11 @@ export default function AiSettingsScreen() {
   );
 
   const saveAi = async () => {
-    await updateSettings({ baseUrl: baseUrl.trim() || DEFAULT_BASE_URL, model: model.trim() || DEFAULT_MODEL });
+    await updateSettings({
+      baseUrl: baseUrl.trim() || DEFAULT_BASE_URL,
+      model: model.trim() || DEFAULT_MODEL,
+      otherModels: parseModelList(others).join(', '),
+    });
     if (keyInput.trim()) {
       await setApiKey(keyInput);
       setSavedKeyHint(`••••${keyInput.trim().slice(-4)}`);
@@ -193,6 +203,18 @@ export default function AiSettingsScreen() {
           onChangeText={setModel}
           autoCapitalize="none"
           autoCorrect={false}
+          placeholderTextColor={p.faint}
+          style={inputStyle}
+        />
+
+        <Label style={styles.fieldLabel}>Other models to try, same key</Label>
+        <TextInput
+          value={others}
+          onChangeText={setOthers}
+          autoCapitalize="none"
+          autoCorrect={false}
+          multiline
+          placeholder="Comma separated. Used in order when the main model is down."
           placeholderTextColor={p.faint}
           style={inputStyle}
         />

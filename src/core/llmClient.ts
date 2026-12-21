@@ -149,8 +149,42 @@ export async function testConnection(cfg: LlmConfig, fetchImpl: FetchLike = fetc
 /** Errors where a different provider could still succeed: outages, rate limits, a retired model. */
 export function shouldFallBack(e: unknown): boolean {
   if (!(e instanceof LlmError)) return false;
-  if (e.kind === 'transient') return true;
-  return e.status === 404 || e.status === 410;
+  if (e.kind === 'transient' || e.kind === 'output') return true;
+  return e.status === 404 || e.status === 410 || e.status === 400;
+}
+
+/**
+ * Tries each config in order and moves on when the error is one another model or provider could
+ * survive (outage, rate limit, retired or degraded model, unusable output). A rejected key stops the chain.
+ */
+export async function extractWithChain(
+  chain: LlmConfig[],
+  userMessage: string,
+  fetchImpl: FetchLike = fetch,
+): Promise<ExtractOutcome & { usedIndex: number }> {
+  let firstErr: unknown = null;
+  let lastErr: unknown = null;
+  for (let i = 0; i < chain.length; i++) {
+    try {
+      return { ...(await extractItems(chain[i]!, userMessage, fetchImpl)), usedIndex: i };
+    } catch (e) {
+      firstErr ??= e;
+      lastErr = e;
+      if (i > 0 && !(e instanceof LlmError)) throw e;
+      if (!shouldFallBack(e)) {
+        // the main key being rejected is the user's to fix; a backup's rejection just ends that link
+        if (i === 0) throw e;
+      }
+    }
+  }
+  if (chain.length === 1 || !(lastErr instanceof LlmError) || !(firstErr instanceof LlmError)) throw lastErr;
+  const anyTransient = firstErr.kind === 'transient' || lastErr.kind === 'transient';
+  throw new LlmError(
+    `${firstErr.message}. Other models also failed: ${lastErr.message}`,
+    anyTransient ? 'transient' : lastErr.kind,
+    lastErr.retryAfterMs,
+    lastErr.status,
+  );
 }
 
 /** Tries the main provider, then the backup one (if set) when the main one is unavailable. */
@@ -160,17 +194,6 @@ export async function extractWithFallback(
   userMessage: string,
   fetchImpl: FetchLike = fetch,
 ): Promise<ExtractOutcome & { usedFallback: boolean }> {
-  try {
-    return { ...(await extractItems(primary, userMessage, fetchImpl)), usedFallback: false };
-  } catch (e) {
-    if (!fallback || !shouldFallBack(e)) throw e;
-    try {
-      return { ...(await extractItems(fallback, userMessage, fetchImpl)), usedFallback: true };
-    } catch (e2) {
-      if (e2 instanceof LlmError) {
-        throw new LlmError(`${(e as Error).message}. Backup provider: ${e2.message}`, e2.kind === 'transient' || (e as LlmError).kind === 'transient' ? 'transient' : e2.kind, e2.retryAfterMs, e2.status);
-      }
-      throw e;
-    }
-  }
+  const out = await extractWithChain(fallback ? [primary, fallback] : [primary], userMessage, fetchImpl);
+  return { ...out, usedFallback: out.usedIndex > 0 };
 }
