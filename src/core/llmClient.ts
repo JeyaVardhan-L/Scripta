@@ -91,6 +91,10 @@ async function chat(cfg: LlmConfig, messages: ChatMessage[], fetchImpl: FetchLik
     if (res.status === 408 || res.status >= 500) throw new LlmError(msg, 'transient', null, res.status);
     if (res.status === 401 || res.status === 403) throw new LlmError(`API key rejected (HTTP ${res.status}). Check Settings.`, 'config', null, res.status);
     if (res.status === 404) throw new LlmError(`Model or URL not found (HTTP 404). Check Settings.`, 'config', null, 404);
+    // NVIDIA reports a model that is down as HTTP 400 "DEGRADED"; that is an outage, not a settings problem
+    if (res.status === 400 && /degraded|cannot be invoked|temporarily unavailable/i.test(detail)) {
+      throw new LlmError(msg, 'transient', null, 400);
+    }
     throw new LlmError(msg, 'config', null, res.status);
   }
 

@@ -1,5 +1,3 @@
-Works without an AI key.
+Fixes failures when the AI provider has a model down.
 
-- With no AI key, each recording is still transcribed on the phone and kept as a plain note.
-- Add a key later in Settings → AI and those notes are sorted into tasks, calls and ideas automatically.
-- The setup guide now calls the AI key optional.
+- A model reported as DEGRADED by the provider is now treated as a temporary outage. Recordings stay queued and retry on their own, and the backup provider is used if one is set.
